@@ -39,14 +39,14 @@ Pin *Write the project introduction* to **Today** and start a Pomodoro. Finishin
 
 ## Desktop downloads
 
-**Windows and Linux** packages come from the [v0.2.2 prerelease](https://github.com/zaitounish/OlivePace/releases/tag/v0.2.2) at [`5bc80d1`](https://github.com/zaitounish/OlivePace/commit/5bc80d1c0e07340848e2d6c31a3c065d03033958). They predate the shared Mac interface on [`main` at `76dcfbd`](https://github.com/zaitounish/OlivePace/commit/76dcfbd133f330d700d8f4aa56204b075e4795b2). Use the web app or local preview to try the interface shown below.
+**Windows and Linux** packages come from the [v0.2.3 prerelease](https://github.com/zaitounish/OlivePace/releases/tag/v0.2.3), which includes the shared Mac interface, floating timer pin and resize fixes, and tray-safe Windows installer updates.
 
 | Platform | Open or install | Verification |
 | --- | --- | --- |
 | Web | [Open OlivePace](https://olivepace.vercel.app/today) and sign in | No download |
 | Phone or desktop PWA | Open the web app and choose **Install** or **Add to Home Screen** in a supported browser | Browser-managed updates |
-| Windows x64 | [Installer (.exe)](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/OlivePace-0.2.2-win-x64.exe) | [SHA-256](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/SHA256SUMS.txt) |
-| Linux x64 | [AppImage](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/OlivePace-0.2.2-linux-x64.AppImage) · [Debian / Ubuntu (.deb)](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/OlivePace-0.2.2-linux-x64.deb) | [SHA-256](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/SHA256SUMS.txt) |
+| Windows x64 | [Installer (.exe)](https://github.com/zaitounish/OlivePace/releases/download/v0.2.3/OlivePace-0.2.3-win-x64.exe) | [SHA-256](https://github.com/zaitounish/OlivePace/releases/download/v0.2.3/SHA256SUMS.txt) |
+| Linux x64 | [AppImage](https://github.com/zaitounish/OlivePace/releases/download/v0.2.3/OlivePace-0.2.3-linux-x64.AppImage) · [Debian / Ubuntu (.deb)](https://github.com/zaitounish/OlivePace/releases/download/v0.2.3/OlivePace-0.2.3-linux-x64.deb) | [SHA-256](https://github.com/zaitounish/OlivePace/releases/download/v0.2.3/SHA256SUMS.txt) |
 | macOS 14+ on Apple silicon | [Mac installer (.dmg)](https://github.com/iikareem/OlivePace/releases/download/mac-v0.2.2/OlivePace-0.2.2-mac-arm64.dmg) | [Mac SHA-256](https://github.com/iikareem/OlivePace/releases/download/mac-v0.2.2/SHA256SUMS.txt) |
 
 - **Windows and Linux** packages are unsigned at the operating system level. Their updater verifies a signed release manifest and the downloaded file.
@@ -55,7 +55,7 @@ Pin *Write the project introduction* to **Today** and start a Pomodoro. Finishin
 <details>
 <summary>Updating an existing installation</summary>
 
-- **Windows and Linux** users on 0.2.1 can open **Settings → App updates → Check and download**. For 0.2.0 or earlier, install the matching package above.
+- **Windows and Linux** users on 0.2.1 or 0.2.2 can open **Settings → App updates → Check and download**. For 0.2.0 or earlier, install the matching package above.
 - **Windows and AppImage** apply verified updates when you quit after finishing your timer and syncing. Choose **Quit** from the tray, then reopen OlivePace. Keep the original AppImage filename or use `OlivePace.AppImage`.
 - **Debian and Ubuntu** users can choose **Show package**, quit OlivePace, and open the downloaded file in the system installer.
 - **Web and PWA** updates wait for all tabs to be idle and synced. If an older version stays open, save drafts, finish the session, wait for **Synced**, then close all OlivePace tabs and app windows and reopen online.

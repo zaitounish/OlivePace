@@ -1,7 +1,7 @@
 {
   "$schema": "../desktop/node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "OlivePace",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "identifier": "app.olivepace.desktop",
   "build": {
     "beforeBuildCommand": "npm --prefix desktop run assets",
