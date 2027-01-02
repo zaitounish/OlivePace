@@ -6,8 +6,9 @@ import { applyAppearance } from "@/lib/appearance";
 import { Entry, Form } from "../../../desktop/mac/entry";
 import { copy } from "./copy";
 
-export function SignIn({ initialPreferences, connected, callbackFailed }: {
+export function SignIn({ initialPreferences, connected, callbackFailed, pageTitles }: {
   initialPreferences: Preferences; connected: boolean; callbackFailed: boolean;
+  pageTitles?: Record<Preferences["locale"], string>;
 }) {
   const [prefs, set] = useState(initialPreferences);
   const { locale, theme } = prefs;
@@ -15,9 +16,13 @@ export function SignIn({ initialPreferences, connected, callbackFailed }: {
   const t = (en: string, ar: string) => locale === "en" ? en : ar;
   const text = copy[locale];
   useLayoutEffect(() => applyAppearance(prefs), [prefs]);
+  // Next owns the web title. Update it in place when switching languages.
+  useLayoutEffect(() => {
+    if (pageTitles) document.title = pageTitles[locale];
+  }, [locale, pageTitles]);
   return (
     <Entry locale={locale}>
-      <title>{text.heading + " · OlivePace"}</title>
+      {!pageTitles && <title>{text.heading + " · OlivePace"}</title>}
       <Form locale={locale} t={t} disabled={!connected} notice={!connected ? text.unavailable : callbackFailed
         ? t("Google sign-in didn’t complete. Try again.", "تسجيل الدخول بجوجل ماكملش. جرّب تاني.") : undefined} />
       <div className="row cap ways">
