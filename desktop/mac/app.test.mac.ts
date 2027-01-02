@@ -2581,6 +2581,132 @@ describe.skipIf(!hasChrome)("the window", () => {
         expect(await asked()).toEqual([["google"], ["exchange", "code-from-google"]]);
       });
 
+      describe("with a password", () => {
+        const password = async (...then: string[]) => {
+          await go();
+          await tap("Use a password");
+          for (const words of then) await tap(words);
+        };
+        const fill = async (secret = "olive-tree-9") => {
+          await click(".entry [type=email]");
+          await type(" me@example.com ");
+          await click(".entry [autocomplete$=password]");
+          await type(secret);
+        };
+
+        it("signs in, and keeps the password out of sight until asked", async () => {
+          await password();
+          expect([await text("h1"), await focused(".entry [type=email]"), await text(".btn.p")]).toEqual(["Sign in", true, "Sign in"]);
+          await fill();
+          const kind = () => evaluate("document.querySelector('.entry [autocomplete=current-password]').type");
+          expect(await kind()).toBe("password");
+          await tap("Show password");
+          expect(await kind()).toBe("text");
+          await tap("Hide password");
+          expect([await kind(), await asked()]).toEqual(["password", []]);
+          await tap("Sign in", ".entry form");
+          await until("!document.querySelector('.entry')");
+          await at("screen=signin&state=", ".entry");
+          expect(await asked()).toEqual([["password", "me@example.com", "olive-tree-9"]]);
+        });
+
+        it("creates an account and signs in at once when the server asks for no confirmation", async () => {
+          await password("New here?");
+          expect([await text("h1"), await count("[autocomplete=new-password][minlength='8']")]).toEqual(["Create your account", 1]);
+          await answer("trusting");
+          await fill();
+          await press("Enter");
+          await until("!document.querySelector('.entry')");
+          await at("screen=signin&state=", ".entry");
+          expect(await asked()).toEqual([["register", "me@example.com", "olive-tree-9"]]);
+        });
+
+        it("refuses a short new password before asking the server", async () => {
+          await password("New here?");
+          await fill("olive");
+          await press("Enter");
+          await commit();
+          expect([await asked(), await text("h1")]).toEqual([[], "Create your account"]);
+        });
+
+        it("confirms a new account with the code from the mail", async () => {
+          await password("New here?");
+          await fill();
+          await press("Enter");
+          await until("document.querySelector('.code input') === document.activeElement");
+          expect([await text("h1"), await text(".to")]).toEqual(["Check your email", "me@example.com"]);
+          expect(await evaluate("[...document.querySelectorAll('.again button')].map((item) => item.disabled)")).toEqual([false, true]);
+          await answer("wrong");
+          await type("000000");
+          await press("Enter");
+          await until("document.querySelector('[role=alert]')");
+          expect(await alert()).toBe("That code is incorrect or expired. Try again or request another.");
+          await answer("");
+          await click(".code input");
+          for (let digit = 0; digit < 6; digit++) await press("Backspace");
+          await type("12٣٤56");
+          await press("Enter");
+          await until("!document.querySelector('.entry')");
+          await at("screen=signin&state=", ".entry");
+          expect((await asked()).at(-1)).toEqual(["verify", { type: "email", email: "me@example.com", token: "123456" }]);
+        });
+
+        it("goes on after the link in the mail was opened, and says so when it was not", async () => {
+          await password("New here?");
+          await fill();
+          await press("Enter");
+          await until("document.querySelector('.code')");
+          await answer("unconfirmed");
+          await tap("I opened the link");
+          await until("document.querySelector('[role=alert]')");
+          expect([await alert(), await count(".code")]).toEqual(["Your email isn’t confirmed yet. Open the link or type the code first.", 1]);
+          await answer("");
+          await tap("I opened the link");
+          await until("!document.querySelector('.entry')");
+          await at("screen=signin&state=", ".entry");
+          expect((await asked()).at(-1)).toEqual(["password", "me@example.com", "olive-tree-9"]);
+        });
+
+        it("asks to confirm the mail, and sends it again, when signing in to an unconfirmed account", async () => {
+          await password();
+          await answer("unconfirmed");
+          await fill();
+          await press("Enter");
+          await until("document.querySelector('.code')");
+          await tap("Resend");
+          await until("document.querySelector('.again button:last-child').disabled");
+          expect((await asked()).at(-1)).toEqual(["resend", { type: "signup", email: "me@example.com" }]);
+        });
+
+        it.each([
+          ["denied", "", "That email or password is wrong. If you joined with a code or Google, use that instead."],
+          ["unplugged", "", "Check your connection and try again."],
+          ["limit", "", "Too many tries. Please wait a little and try again."],
+          ["taken", "New here?", "This email already has an account. Sign in instead."],
+          ["weak", "New here?", "That password is too easy to guess. Choose a stronger one."],
+          ["closed", "New here?", "This server doesn’t accept new accounts with a password."],
+          ["unmailable", "New here?", "This server can’t send mail to that address."],
+          ["failed", "New here?", "We couldn’t create the account. Check the details and try again."],
+        ])("explains a %s answer", async (kind, side, says) => {
+          await password(...(side ? [side] : []));
+          await answer(kind);
+          await fill();
+          await press("Enter");
+          await until("document.querySelector('[role=alert]')");
+          expect([await alert(), await count(".code"), await evaluate("document.querySelector('fieldset').disabled")]).toEqual([says, 0, false]);
+        });
+
+        it("goes back to the code and speaks Arabic", async () => {
+          await password("New here?");
+          await tap("العربية");
+          expect([await text("h1"), await text(".btn.p")]).toEqual(["اعمل حسابك", "اعمل حساب"]);
+          await tap("English");
+          await tap("Email me a code");
+          expect(await text("h1")).toBe("Welcome to OlivePace");
+          await evaluate("localStorage.clear()");
+        });
+      });
+
       it("changes the language of the whole window", async () => {
         await go();
         await tap("العربية");

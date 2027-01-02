@@ -3,6 +3,7 @@ import { answerSignedOut } from "./shared/features/focus/native-timer";
 import type { Translate } from "@/features/workspace/model";
 import { applyAppearance, localPreferences } from "@/lib/appearance";
 import { macHost } from "./host";
+import { Password } from "./password";
 import { leaveOwnServer, usesOwnServer } from "./server";
 import { Setup } from "./setup";
 import { Entry, Form } from "./entry";
@@ -10,6 +11,7 @@ import { Entry, Form } from "./entry";
 export function SignIn({ server, notice }: { server?: boolean; notice?: (t: Translate) => string }) {
   const [prefs, setPrefs] = useState(localPreferences);
   const [own, setOwn] = useState(!!server);
+  const [password, setPassword] = useState(false);
   const { locale } = prefs;
   const t: Translate = (en, ar) => (locale === "en" ? en : ar);
   const other = locale === "en" ? "ar-EG" : "en";
@@ -18,7 +20,8 @@ export function SignIn({ server, notice }: { server?: boolean; notice?: (t: Tran
   useEffect(answerSignedOut, []);
   return (
     <Entry locale={locale}>
-      {own ? <Setup t={t} /> : <Form locale={locale} t={t} notice={notice?.(t)} />}
+      {own ? <Setup t={t} /> : password ? <Password locale={locale} t={t} back={() => setPassword(false)} />
+        : <Form locale={locale} t={t} notice={notice?.(t)} onPassword={() => setPassword(true)} />}
       <div className="row cap ways">
         <button type="button" lang={other} onClick={() => setPrefs({ ...prefs, locale: other })}>{other === "en" ? "English" : "العربية"}</button>
         {own ? null : <button type="button" onClick={() => setOwn(true)}>{t("Use my own server", "استخدم السيرفر بتاعي")}</button>}

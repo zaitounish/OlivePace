@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import { Mail } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { copy } from "@/features/sign-in/copy";
 import type { Translate } from "@/features/workspace/model";
 import type { Locale } from "@/lib/preferences";
 import { useAuthForm } from "./shared/features/sign-in/use-auth-form";
 import { numerals } from "./text";
 
-export function Form({ locale, t, notice, disabled }: { disabled?: boolean; locale: Locale; t: Translate; notice?: string }) {
+export function Form({ locale, t, notice, disabled, onPassword }: { disabled?: boolean; locale: Locale; t: Translate; notice?: string; onPassword?: () => void }) {
   const form = useAuthForm(locale);
   const { busy, sent, cooldown } = form;
   const wait = cooldown ? numerals(` (${cooldown})`, locale) : "";
@@ -50,6 +50,7 @@ export function Form({ locale, t, notice, disabled }: { disabled?: boolean; loca
             <Image unoptimized src="/google.png" width={16} height={16} alt="" />
             {busy === "google" ? t("Continue in your browser…", "كمّل في المتصفح…") : copy[locale].google}
           </button>
+          {sent || !onPassword ? null : <button type="button" className="btn also" onClick={onPassword}><Lock />{t("Use a password", "استخدم كلمة سر")}</button>}
         </fieldset>
       </form>
     </>

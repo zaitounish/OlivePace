@@ -7,6 +7,12 @@ import type { Locale } from "@/lib/preferences";
 type Problem = "send" | "code" | "google" | "network" | "limit";
 type Method = "email" | "code" | "google";
 
+// Six digits of either script.
+export const digits = (value: string) => value
+  .replace(/[٠-٩]/g, (v) => String(v.charCodeAt(0) - 1632))
+  .replace(/\D/g, "")
+  .slice(0, 6);
+
 export function useAuthForm(locale: Locale) {
   const t = (en: string, ar: string) => (locale === "en" ? en : ar);
   const [email, setEmail] = useState("");
@@ -83,12 +89,7 @@ export function useAuthForm(locale: Locale) {
     email, code, sent, busy, cooldown,
     message: problem && errors[problem],
     setEmail,
-    setCode: (value: string) => setCode(
-      value
-        .replace(/[٠-٩]/g, (v) => String(v.charCodeAt(0) - 1632))
-        .replace(/\D/g, "")
-        .slice(0, 6),
-    ),
+    setCode: (value: string) => setCode(digits(value)),
     submit: () => void authenticate(sent ? "code" : "email"),
     resend: () => void authenticate("email"),
     google: () => void authenticate("google"),

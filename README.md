@@ -33,11 +33,17 @@ The [hosted app](https://olivepace.vercel.app/today) requires sign-in. The [loca
 
 The downloads below predate the shared Mac interface. The [v0.2.2 prerelease](https://github.com/zaitounish/OlivePace/releases/tag/v0.2.2) lets you pick existing tasks for Today, schedule weekly, monthly or custom habits, and link categories to habits and goals. It also updates the task and time block editors and makes search menus follow your theme.
 
-Already on 0.2.1? Open **Settings → App updates → Check and download**. For a first install or an upgrade from 0.2.0 or earlier, choose an x64 package below.
+Already on 0.2.1? Open **Settings → App updates → Check and download**. For a first install or an upgrade from 0.2.0 or earlier, choose an x64 package below. On a Mac with Apple silicon, choose the Mac installer and [set it up](desktop/mac/README.md#install-it).
 
-[Windows installer](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/OlivePace-0.2.2-win-x64.exe) · [Linux AppImage](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/OlivePace-0.2.2-linux-x64.AppImage) · [Debian package](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/OlivePace-0.2.2-linux-x64.deb) · [SHA-256 checksums](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/SHA256SUMS.txt)
+[Windows installer](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/OlivePace-0.2.2-win-x64.exe) · [Linux AppImage](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/OlivePace-0.2.2-linux-x64.AppImage) · [Debian package](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/OlivePace-0.2.2-linux-x64.deb) · [SHA-256 checksums](https://github.com/zaitounish/OlivePace/releases/download/v0.2.2/SHA256SUMS.txt) · [Mac installer](https://github.com/iikareem/OlivePace/releases/download/mac-v0.2.2/OlivePace-0.2.2-mac-arm64.dmg) · [Mac checksums](https://github.com/iikareem/OlivePace/releases/download/mac-v0.2.2/SHA256SUMS.txt)
 
 The packages are unsigned at the operating system level. The updater checks a signed release manifest and verifies the downloaded file before installation. Native upgrade behavior and live desktop-to-web sync still need end-to-end testing.
+
+### OlivePace for Mac
+
+[![The native Mac app on Today, with the running timer, tasks and habits.](desktop/mac/screenshots/today.webp)](desktop/mac)
+
+A separate [Mac app](desktop/mac) uses the same account, data and sync, with its own Mac screens. It adds a menu bar timer and panel, quick adding in plain words, a floating timer, focus backgrounds, and shortcuts that work from any app. It needs macOS 14 or later. The installer has no server inside. On first start it asks for the URL and publishable key of your own Supabase project. It does not update itself yet.
 
 ## What you can do
 

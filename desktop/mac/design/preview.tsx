@@ -183,6 +183,19 @@ async function say() {
 async function sign() {
   const asked = ["code", "wrong", "failed", "limit", "unplugged", "sending"].some((state) => states.includes(state));
   await wait();
+  if (["password", "join", "confirm"].some((state) => states.includes(state))) {
+    document.querySelector<HTMLElement>(".also")!.click();
+    await wait();
+    if (!states.includes("password")) document.querySelector<HTMLElement>(".again button")!.click();
+    await wait();
+    if (states.includes("confirm")) {
+      type("you@example.com", "[type=email]");
+      type("olive-tree-9", ".secret input");
+      await wait();
+      document.querySelector<HTMLElement>(".btn.p")!.click();
+      await wait();
+    }
+  }
   if (["browser", "cancelled"].some((state) => states.includes(state))) document.querySelector<HTMLElement>(".or + .btn")!.click();
   if (states.includes("refused") || states.includes("checking")) {
     type("https://abcdefghijklmnopqrst.supabase.co", "[name=url]");

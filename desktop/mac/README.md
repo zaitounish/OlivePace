@@ -30,9 +30,20 @@ The pictures show sample data.
 
 Closing the window leaves the timer running in the menu bar. Choose **Quit OlivePace** or press ⌘Q to stop the app.
 
+## Install it
+
+You need a Mac with Apple silicon and macOS 14 or later. The installer has no server inside, so you connect it to your own free Supabase project.
+
+1. Download [the Mac installer](https://github.com/iikareem/OlivePace/releases/download/mac-v0.2.2/OlivePace-0.2.2-mac-arm64.dmg), open it, and drag OlivePace to **Applications**.
+2. Open the app. It is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings → Privacy & Security** and choose **Open Anyway**.
+3. Create a project at [supabase.com](https://supabase.com/dashboard). Use a new, empty one.
+4. In the project, open **SQL Editor**, paste all of [olivepace-database.sql](https://github.com/iikareem/OlivePace/releases/download/mac-v0.2.2/olivepace-database.sql), and run it once. It is every file of [supabase/migrations](../../supabase/migrations) in order.
+5. Click **Connect** in the project and copy the **Project URL** and the **publishable key**, which starts with `sb_publishable_`. Paste both into OlivePace. Never use the secret or service-role key.
+6. Choose **Use a password → New here? Create an account**. Use the email of your Supabase account, because a new project only sends mail to its own team. Open the link in the mail. The page it leads to may not load, which is fine. Go back to the app and choose **I opened the link**.
+
 ## Build it
 
-There is no download yet. You need a Mac with macOS 14 or later, the Xcode Command Line Tools, [Rust](https://rustup.rs) and Node.js 24.
+You need a Mac with macOS 14 or later, the Xcode Command Line Tools, [Rust](https://rustup.rs) and Node.js 24.
 
 From the root of the repository:
 
@@ -56,7 +67,9 @@ NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
 ```
 
-Without them, the app asks for the project on first start. Never use a service-role or secret key here. For Google sign-in, allow `http://127.0.0.1:*/auth/callback/*` as a redirect in Supabase.
+People can sign in with a six-digit code, Google, or an email and password. A new Supabase project mails a link instead of a code, and only to members of its own team, until you set up SMTP and put `{{ .Token }}` in the email templates. Registering with a password works with the link too.
+
+Without the two values, the app asks for the project on first start. Never use a service-role or secret key here. For Google sign-in, allow `http://127.0.0.1:*/auth/callback/*` as a redirect in Supabase.
 
 ### Try it without an account
 

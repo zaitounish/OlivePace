@@ -21,7 +21,7 @@ export const screens = {
   insights: "", "insights-table": "", "insights-donut": "", "insights-month": "", "insights-year": "", "insights-drill": "", "insights-data": "", "insights-nohistory": "",
   garden: "", "garden-quiet": "", settings: "", "settings-focus": "", "settings-appearance": "", "settings-sounds": "", "settings-shortcuts": "", "settings-recording": "", "settings-account": "", "settings-leave": "", "settings-delete": "",
   add: "", "add-create": "", "add-many": "", "add-habit": "", "add-goal": "", "add-session": "", "add-block": "", "add-idea": "", "add-duplicate": "", "add-kinds": "", "add-monthly": "", "conflict": "", "conflict-manyClash": "",
-  signin: "", "signin-code": "", "signin-wrong": "", setup: "", "today-loading-blank": "", "today-expired": "",
+  signin: "", "signin-code": "", "signin-wrong": "", "signin-password": "", "signin-join": "", "signin-confirm": "", setup: "", "today-loading-blank": "", "today-expired": "",
   "companion": "", "companion-idle": "", "companion-paused": "", "companion-finished": "", "companion-breakover": "", "companion-chips": "", "companion-signedout": "",
 };
 
