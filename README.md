@@ -39,14 +39,14 @@ Pin *Write the project introduction* to **Today** and start a Pomodoro. Finishin
 
 ## Desktop downloads
 
-**Windows and Linux** packages come from the [v0.2.3 prerelease](https://github.com/zaitounish/OlivePace/releases/tag/v0.2.3), which includes the shared Mac interface, floating timer pin and resize fixes, and tray-safe Windows installer updates.
+**Windows and Linux** packages come from the [v0.2.4 prerelease](https://github.com/zaitounish/OlivePace/releases/tag/v0.2.4), which moves the Windows app from Electron to Tauri. The Windows installer is now about 9 MB instead of 157 MB.
 
 | Platform | Open or install | Verification |
 | --- | --- | --- |
 | Web | [Open OlivePace](https://olivepace.vercel.app/today) and sign in | No download |
 | Phone or desktop PWA | Open the web app and choose **Install** or **Add to Home Screen** in a supported browser | Browser-managed updates |
-| Windows x64 | [Installer (.exe)](https://github.com/zaitounish/OlivePace/releases/download/v0.2.3/OlivePace-0.2.3-win-x64.exe) | [SHA-256](https://github.com/zaitounish/OlivePace/releases/download/v0.2.3/SHA256SUMS.txt) |
-| Linux x64 | [AppImage](https://github.com/zaitounish/OlivePace/releases/download/v0.2.3/OlivePace-0.2.3-linux-x64.AppImage) · [Debian / Ubuntu (.deb)](https://github.com/zaitounish/OlivePace/releases/download/v0.2.3/OlivePace-0.2.3-linux-x64.deb) | [SHA-256](https://github.com/zaitounish/OlivePace/releases/download/v0.2.3/SHA256SUMS.txt) |
+| Windows x64 | [Installer (.exe)](https://github.com/zaitounish/OlivePace/releases/download/v0.2.4/OlivePace-0.2.4-win-x64.exe) | [SHA-256](https://github.com/zaitounish/OlivePace/releases/download/v0.2.4/SHA256SUMS.txt) |
+| Linux x64 | [AppImage](https://github.com/zaitounish/OlivePace/releases/download/v0.2.4/OlivePace-0.2.4-linux-x64.AppImage) · [Debian / Ubuntu (.deb)](https://github.com/zaitounish/OlivePace/releases/download/v0.2.4/OlivePace-0.2.4-linux-x64.deb) | [SHA-256](https://github.com/zaitounish/OlivePace/releases/download/v0.2.4/SHA256SUMS.txt) |
 | macOS 14+ on Apple silicon | [Mac installer (.dmg)](https://github.com/iikareem/OlivePace/releases/download/mac-v0.2.2/OlivePace-0.2.2-mac-arm64.dmg) | [Mac SHA-256](https://github.com/iikareem/OlivePace/releases/download/mac-v0.2.2/SHA256SUMS.txt) |
 
 - **Windows and Linux** packages are unsigned at the operating system level. Their updater verifies a signed release manifest and the downloaded file.
@@ -55,8 +55,9 @@ Pin *Write the project introduction* to **Today** and start a Pomodoro. Finishin
 <details>
 <summary>Updating an existing installation</summary>
 
-- **Windows and Linux** users on 0.2.1 or 0.2.2 can open **Settings → App updates → Check and download**. For 0.2.0 or earlier, install the matching package above.
+- **Windows and Linux** users on 0.2.1 or later can open **Settings → App updates → Check and download**. For 0.2.0 or earlier, install the matching package above.
 - **Windows and AppImage** apply verified updates when you quit after finishing your timer and syncing. Choose **Quit** from the tray, then reopen OlivePace. Keep the original AppImage filename or use `OlivePace.AppImage`.
+- **Windows users moving from 0.2.3 or earlier** need to sign in again once after the update. Wait for **Synced** before quitting the old version.
 - **Debian and Ubuntu** users can choose **Show package**, quit OlivePace, and open the downloaded file in the system installer.
 - **Web and PWA** updates wait for all tabs to be idle and synced. If an older version stays open, save drafts, finish the session, wait for **Synced**, then close all OlivePace tabs and app windows and reopen online.
 
@@ -231,7 +232,7 @@ npm --prefix desktop run assets
 npm --prefix desktop run tauri -- --bundles nsis,msi
 ```
 
-On Linux use `--bundles appimage,deb`. For the native macOS menu bar and windows, follow the [Mac build instructions](desktop/mac/README.md#build-it). Tauri writes to `src-tauri/target/release/bundle/`. The [Electron fallback](desktop/electron) has separate dependencies. Run `npm ci --prefix desktop/electron` followed by `npm --prefix desktop/electron run package:win` or `package:linux` on the target platform. Local builds are unsigned and may trigger operating system warnings.
+On Linux use `--bundles appimage,deb`. For the native macOS menu bar and windows, follow the [Mac build instructions](desktop/mac/README.md#build-it). Tauri writes to `src-tauri/target/release/bundle/`. The [Electron build](desktop/electron), used for the Linux packages, has separate dependencies. Run `npm ci --prefix desktop/electron` followed by `npm --prefix desktop/electron run package:win` or `package:linux` on the target platform. Local builds are unsigned and may trigger operating system warnings.
 
 </details>
 
@@ -245,7 +246,7 @@ The web app uses Next.js App Router, React, strict TypeScript, and Serwist for t
 | [Focus](src/features/focus) | Timestamps and active intervals keep Today, Focus, and the floating timer on the same clock. |
 | [Offline sync](src/features/sync) | Account-scoped storage, operation IDs, and revision checks protect queued changes and retries. |
 | [Database](supabase/migrations) | PostgreSQL row-level security and ownership checks restrict access to each account’s records. |
-| [Desktop](desktop) | Tauri 2 and the [Electron fallback](desktop/electron) provide native windows, tray controls, and shortcuts. |
+| [Desktop](desktop) | Tauri 2 on Windows and macOS and [Electron](desktop/electron) on Linux provide native windows, tray controls, and shortcuts. |
 
 **Self-hosted upgrades.** Back up your database and review the Supabase migration dry run before upgrading clients. Installations older than 0.2.0 need the [category migration](supabase/migrations/20261229203738_managed_categories.sql). This branch also requires the [planning migration](supabase/migrations/20261231083400_planning_editors.sql).
 
@@ -277,6 +278,7 @@ The shared UI tests default to port 3000. Set `OLIVEPACE_PORT` when using anothe
 | `npm run test:shared-ui` | Exercise sign-in, both languages, responsive layouts, menus, scheduling, linked categories and the floating timer. |
 | `python tests/e2e/shared_reference.py` | Compare the preview against the Mac sample at 1180 × 760. Generate the fixture first with `npm --prefix desktop/mac run assets -- --ui-only`. |
 | `python tests/e2e/shared_desktop.py` | Check both local renderers with a signed-out test bridge. Build assets first with `npm --prefix desktop run assets` and `npm --prefix desktop/electron run assets`. |
+| `python tests/e2e/native_desktop.py` | Check the built Windows Tauri app. It opens real windows for about a minute, so leave the computer alone meanwhile |
 | `python tests/e2e/shared_production.py` | After `npm run build`, verify route protection, the offline shell and all cached scenes using a temporary local server. |
 
 The [setup runner](scripts/finish_setup.py) tracks additional checks. Migrations and live test writes require separate approval.

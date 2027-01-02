@@ -20,6 +20,11 @@ struct Pending {
 
 static PENDING: Mutex<Option<Pending>> = Mutex::new(None);
 
+// A sign-in has been prepared and its listener is open.
+pub fn waiting() -> bool {
+    PENDING.lock().is_ok_and(|pending| pending.is_some())
+}
+
 fn valid_project(project: &str) -> bool {
     let Some(id) = project
         .strip_prefix("https://")

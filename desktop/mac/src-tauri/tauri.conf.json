@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "OlivePace",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "identifier": "app.olivepace.mac",
   "build": {
     "beforeBuildCommand": "npm run assets",

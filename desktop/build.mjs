@@ -34,10 +34,15 @@ if ((url || publishable) && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)
   throw new Error("Use a hosted project URL and public publishable key, or omit both.");
 }
 
+// The Tauri host reads this variable itself. An update must never switch projects.
+if (!electron && process.env.OLIVEPACE_RELEASE_UPDATES === "1" && !(url && publishable)) {
+  throw new Error("A build with official updates needs the two project settings.");
+}
+
 const frontend = {
   absWorkingDir: desktop,
   tsconfig: "tsconfig.json",
-  entryPoints: ["dashboard.tsx", "floating.tsx", ...(electron ? ["panel.tsx"] : ["tauri.ts"])],
+  entryPoints: ["dashboard.tsx", "floating.tsx", "panel.tsx", ...(electron ? [] : ["tauri.ts", "tauri-companion.ts"])],
   outdir: ui,
   bundle: true,
   minify: true,
@@ -77,13 +82,15 @@ await writeFile(
     .replaceAll('url("/inter-var.woff2")', 'url("inter-var.woff2")')
     .replaceAll("url(/inter-var.woff2)", "url(inter-var.woff2)"),
 );
-if (electron) await packScenes(ui);
+await packScenes(ui);
 for (const file of ["olivepace.svg", "google.png", "icon-192.png", "inter-var.woff2",
   ...(await readdir(join(root, "public"))).filter(name => name.endsWith(".webp")),
   "third-party-notices.txt"]) await copyFile(join(root, "public", file), join(ui, file));
 
-if (electron) {
-  // Crisp tray icons visible on both light and dark taskbars.
+{
+  // Crisp tray icons visible on both light and dark taskbars. Tauri compiles them in.
+  const [idle, paused] = electron ? [join(ui, "menu.png"), join(ui, "menu-paused.png")]
+    : [join(icons, "tray.png"), join(icons, "tray-paused.png")];
   const mark = async (Icon, size, color, strokeWidth) =>
     sharp(Buffer.from(renderToStaticMarkup(createElement(Icon, { size, color, strokeWidth }))), { density: 72 }).png().toBuffer();
   const [leaf, pause] = await Promise.all([
@@ -95,15 +102,15 @@ if (electron) {
     .png()
     .toBuffer();
   await sharp({ create: { width: 32, height: 32, channels: 4, background: "#0000" } })
-    .composite([{ input: leaf, left: 3, top: 3 }]).png().toFile(join(ui, "menu.png"));
+    .composite([{ input: leaf, left: 3, top: 3 }]).png().toFile(idle);
   await sharp({ create: { width: 32, height: 32, channels: 4, background: "#0000" } })
-    .composite([{ input: leaf, left: 2, top: 2 }, { input: badge, left: 16, top: 16 }]).png().toFile(join(ui, "menu-paused.png"));
+    .composite([{ input: leaf, left: 2, top: 2 }, { input: badge, left: 16, top: 16 }]).png().toFile(paused);
 }
 
 const views = [
   { name: "dashboard", file: "index.html", body: "<body>", scripts: electron ? ["dashboard"] : ["tauri", "dashboard"] },
-  { name: "floating", file: "floating.html", body: '<body class="pane" data-view="floating">', scripts: ["floating"] },
-  ...(electron ? [{ name: "panel", file: "panel.html", body: '<body class="pane" data-view="panel">', scripts: ["panel"] }] : []),
+  { name: "floating", file: "floating.html", body: '<body class="pane" data-view="floating">', scripts: electron ? ["floating"] : ["tauri-companion", "floating"] },
+  { name: "panel", file: "panel.html", body: '<body class="pane" data-view="panel">', scripts: electron ? ["panel"] : ["tauri-companion", "panel"] },
 ];
 for (const { file, body, scripts } of views) {
   const page = `<!doctype html>

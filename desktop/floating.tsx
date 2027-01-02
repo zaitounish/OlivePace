@@ -7,7 +7,7 @@ import { Floating } from "./mac/floating";
 
 const channel = new BroadcastChannel(floatingChannel);
 const send = (message: CompanionMessage) => channel.postMessage(message);
-const companion = window.oliveCompanion ?? { close: () => send({ type: "close" }) };
+const companion = window.oliveCompanion;
 
 function FloatingHost() {
   const [snapshot, setSnapshot] = useState<{ view: TimerView; display: Display } | null>(null);
@@ -37,8 +37,9 @@ function FloatingHost() {
   }, []);
 
   if (!snapshot) return null;
-  const togglePin = companion.pin ? () => {
-    void companion.pin!(!pinned).then((next) => { if (typeof next === "boolean") setPinned(next); });
+  const pin = companion?.pin;
+  const togglePin = pin ? () => {
+    void pin(!pinned).then((next) => { if (typeof next === "boolean") setPinned(next); });
   } : undefined;
 
   return (

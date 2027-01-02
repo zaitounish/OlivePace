@@ -1,6 +1,6 @@
 [package]
 name = "olivepace-mac"
-version = "0.2.3"
+version = "0.2.4"
 description = "OlivePace — Grow at your own pace."
 edition = "2021"
 publish = false
