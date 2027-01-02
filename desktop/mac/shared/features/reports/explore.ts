@@ -1,8 +1,8 @@
-import { categoryColors } from "../planning/categories";
+import { categoryColors } from "@/features/planning/categories";
 import { categoryLabel } from "../planning/category-symbols";
-import { nameOf, type Data, type InsightGroup, type Screen } from "../workspace/model";
-import { breakdown, filterRow, type BreakdownRow, type Metric } from "./breakdown";
-import { summarize, type Scope, type Window } from "./metrics";
+import { nameOf, type Data, type InsightGroup, type Screen } from "@/features/workspace/model";
+import { breakdown, filterRow, type BreakdownRow, type Metric } from "@/features/reports/breakdown";
+import { summarize, type Scope, type Window } from "@/features/reports/metrics";
 import type { ChartRow } from "./report-words";
 
 export type Filters = {

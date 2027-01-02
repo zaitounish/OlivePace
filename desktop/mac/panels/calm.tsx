@@ -1,5 +1,5 @@
 import { Check, Coffee, Leaf } from "lucide-react";
-import type { TimerCommand, TaskChoice, TimerView } from "@/features/focus/companion-window";
+import type { TimerCommand, TaskChoice, TimerView } from "../shared/features/focus/companion-window";
 import type { ReactNode } from "react";
 import { Actions } from "../companion-parts";
 import { Dial } from "../parts/dial";

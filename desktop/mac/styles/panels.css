@@ -54,9 +54,9 @@
 .pn .day-habits{display:flex;gap:8px;margin:6px 0 12px}.pn .day-habits button{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:var(--secondary);box-shadow:inset 0 0 0 1.4px var(--line)}.pn .day-habits [aria-checked=true]{background:var(--selected);color:var(--primary);box-shadow:inset 0 0 0 1.4px var(--primary)}
 .pn .next-block{padding:8px 10px;margin:0 -2px;border-radius:8px;background:color-mix(in srgb,var(--primary) 9%,transparent)}
 .pn .next-block svg{color:var(--primary)}.pn .empty-day{padding:14px 0 4px}
-.pn[data-style]:not([data-style=calm]){-webkit-font-smoothing:auto;font-family:-apple-system,BlinkMacSystemFont,system-ui}
-.pn[data-style]:not([data-style=calm]) .end{font:400 12px/1.4 -apple-system,BlinkMacSystemFont,system-ui}
-.pn[data-style]:not([data-style=calm]) kbd{font:11px -apple-system,system-ui;padding:2px 6px}
+.pn[data-style]:not([data-style=calm]){-webkit-font-smoothing:auto;font-family:-apple-system,BlinkMacSystemFont,"Inter Variable",system-ui,sans-serif}
+.pn[data-style]:not([data-style=calm]) .end{font:400 12px/1.4 -apple-system,BlinkMacSystemFont,"Inter Variable",system-ui,sans-serif}
+.pn[data-style]:not([data-style=calm]) kbd{font:11px -apple-system,"Inter Variable",system-ui,sans-serif;padding:2px 6px}
 .pn[data-style]:not([data-style=calm]) .btn{padding-inline:11px;font-weight:500}
 .pn[data-style]:not([data-style=calm]) .btn:not(.p){background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .pn[data-style=scenery] .glass{box-shadow:none}

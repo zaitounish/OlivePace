@@ -69,8 +69,11 @@ export function Habits({ screen, title }: { screen: MacScreen; title: string }) 
     const Icon = habitIcons[index % habitIcons.length]!;
     const name = nameOf(habit, locale);
     // A week that is over shows how it, or its month, stood at its end.
-    const { count, target, ...rule } = habitCount(data, habit, week[6]! < today ? week[6]! : today, locale);
+    const { count, target, requested, first, until, ...rule } = habitCount(data, habit, week[6]! < today ? week[6]! : today, locale);
     const repeat = repeatText(rule, locale);
+    const adjusted = target < requested;
+    const span = rule.period && rule.period !== "week"
+      ? `${day(first)} – ${day(shiftDay(until, -1))}` : undefined;
     const usable = week.filter((date) => date <= today && (scheduled(habit, date) || habitDone(data, habit, date)));
     const stop = usable.at(-1);
     return (
@@ -84,9 +87,9 @@ export function Habits({ screen, title }: { screen: MacScreen; title: string }) 
           </span>
         </span>
         {week.map((date) => mark(habit, date, date === stop))}
-        <span role="cell" className="num aim">
+        <span role="cell" className="num aim" title={[span, adjusted ? t("Adjusted for scheduled days", "حسب الأيام المحددة") : ""].filter(Boolean).join(" · ") || undefined}>
           <Dial size={24} stroke={3} fraction={target ? Math.min(1, count / target) : 0} />
-          <span><b>{numerals(count, locale)}</b> <span className="sub">{numerals(t(`of ${target}`, `من ${target}`), locale)}</span>{repeat ? <span className="cap" style={{ display: "block" }}>{repeat}</span> : null}</span>
+          <span><b>{numerals(count, locale)}</b> <span className="sub">{numerals(t(`of ${target}`, `من ${target}`), locale)}</span>{repeat ? <span className="cap" style={{ display: "block" }}>{repeat}{adjusted ? ` · ${t("Adjusted", "متعدّل")}` : ""}</span> : adjusted ? <span className="cap" style={{ display: "block" }}>{t("Adjusted", "متعدّل")}</span> : null}</span>
         </span>
       </div>
     );
@@ -119,7 +122,7 @@ export function Habits({ screen, title }: { screen: MacScreen; title: string }) 
                     <span className="cap">{dateText(date, locale, { weekday: "short" })}</span><b>{numerals(Number(date.slice(8)), locale)}</b>
                   </span>
                 ))}
-                <span className="hd cap" role="columnheader">{t("Weekly target", "الهدف الأسبوعي")}</span>
+                <span className="hd cap" role="columnheader">{habits.some((habit) => habit.period && habit.period !== "week") ? t("Target", "الهدف") : t("Weekly target", "الهدف الأسبوعي")}</span>
               </div>
               {habits.map(row)}
               <span className="ln" role="presentation" />

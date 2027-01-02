@@ -45,5 +45,11 @@ tests/
 scripts/*.py
 scripts/sign-release.mjs
 supabase/migrations/
-desktop/
+desktop/*
+!desktop/mac/
+desktop/mac/src-tauri/
+desktop/mac/dist/
+desktop/mac/design/
+desktop/mac/screenshots/
+desktop/mac/**/*.test.mac.ts
 src-tauri/

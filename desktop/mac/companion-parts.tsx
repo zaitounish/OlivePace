@@ -1,5 +1,5 @@
 import { Check, Coffee, Pause, Play, SkipForward } from "lucide-react";
-import type { TimerCommand, TimerView } from "@/features/focus/companion-window";
+import type { TimerCommand, TimerView } from "./shared/features/focus/companion-window";
 import { numerals, words } from "./text";
 
 // The one thing to do next, for the panel and every size of the floating timer.

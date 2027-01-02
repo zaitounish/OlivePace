@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Check, Pencil, Plus, TriangleAlert } from "lucide-react";
 import { activeCategories, archiveCategory, categoryColors, moveCategory } from "@/features/planning/categories";
-import { categoryLabel, symbols } from "@/features/planning/category-symbols";
-import { useCategoryDraft, type CategoryMode } from "@/features/planning/use-category-draft";
+import { categoryLabel, symbols } from "../shared/features/planning/category-symbols";
+import { useCategoryDraft, type CategoryMode } from "../shared/features/planning/use-category-draft";
 import { currentTime } from "@/features/sync/clock-source";
 import { categoryIcons, type Category } from "@/features/workspace/model";
 import { FormRow } from "../parts/form-row";

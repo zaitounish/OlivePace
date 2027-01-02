@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Scissors, X } from "lucide-react";
 import { assignCategory } from "@/features/planning/categories";
 import type { Interval } from "@/features/focus/clock";
-import { useHistoryDraft } from "@/features/focus/use-history-draft";
+import { useHistoryDraft } from "../shared/features/focus/use-history-draft";
 import { localDay, type Entry, type Screen } from "@/features/workspace/model";
 import { FormRow } from "../parts/form-row";
-import { CategoryChoice, DateChoice, RatingChoice, TaskChoice } from "../smart/choices";
+import { ActivityChoice, CategoryChoice, DateChoice, RatingChoice, TaskChoice } from "../smart/choices";
 import { Sheet } from "./sheet";
 
 function clockValue(ms: number) {
@@ -31,21 +31,19 @@ function Moment({ screen, value, label, onChange }: { screen: Screen; value: num
 
 export function SessionSheet({ screen, entry, close, saved = close }: { screen: Screen; entry: Entry; close: () => void; saved?: () => void }) {
   const { t, locale, data, now } = screen;
-  const { rows, apply, split, drop, error, existing, conflict, save, remove } = useHistoryDraft(screen, entry);
+  const { rows, apply, chooseTask, split, drop, error, existing, conflict, save, remove } = useHistoryDraft(screen, entry);
   // Splitting and removing rows must not carry one row's typing over to another.
   const [version, setVersion] = useState(0);
   const [note, setNote] = useState(entry.note ?? "");
   const [activity, setActivity] = useState(entry.activity ?? "");
   const [rating, setRating] = useState(entry.rating ?? 0);
   const [confirm, setConfirm] = useState(false);
+  const activities = [...new Set([data.defaults ?? data.profile, ...data.profiles, ...data.history].map((item) => item.activity))].filter((name): name is string => !!name);
   const part = (row: Interval, index: number) => (
     <fieldset key={`${version}-${index}`} className="part">
       <FormRow label={t("Task", "المهمة")}>
         <TaskChoice locale={locale} data={data} now={now} align="end" none={t("Unassigned", "من غير مهمة")} all value={row.taskId}
-          onChange={(id) => {
-            const task = data.tasks.find((item) => item.id === id);
-            apply(index, { taskId: task?.id ?? null, category: task?.category, categoryId: task?.categoryId });
-          }} />
+          onChange={(id) => chooseTask(index, id)} />
       </FormRow>
       <FormRow label={t("Recorded category", "التصنيف المسجّل")}>
         <CategoryChoice locale={locale} data={data} now={now} align="end" value={row.categoryId ?? (row.category ? undefined : "")} pending={row.categoryId ? undefined : row.category} none
@@ -86,7 +84,7 @@ export function SessionSheet({ screen, entry, close, saved = close }: { screen: 
       <div className="form-body">
         {rows.map(part)}
         <FormRow label={t("Activity category", "تصنيف النشاط")}>
-          <input className="pu text" maxLength={60} dir="auto" aria-label={t("Activity category", "تصنيف النشاط")} value={activity} onChange={(event) => setActivity(event.target.value)} />
+          <ActivityChoice locale={locale} align="end" label={t("Activity category", "تصنيف النشاط")} activities={activities} value={activity} onChange={setActivity} />
         </FormRow>
         <FormRow label={t("Focus quality", "جودة التركيز")}>
           <RatingChoice locale={locale} align="end" value={rating} onChange={setRating} />

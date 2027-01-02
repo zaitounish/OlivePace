@@ -1,5 +1,5 @@
 import { Check, SkipForward } from "lucide-react";
-import type { TimerCommand, TaskChoice, TimerView } from "@/features/focus/companion-window";
+import type { TimerCommand, TaskChoice, TimerView } from "../shared/features/focus/companion-window";
 import type { Today } from "../panel";
 import { mainAction } from "../companion-parts";
 import { countText, numerals, words } from "../text";

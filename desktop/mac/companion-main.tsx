@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { timerView, type Display, type TaskChoice, type TimerCommand, type TimerView } from "@/features/focus/companion-window";
-import { floatingChannel, type CompanionMessage } from "@/features/focus/native-timer";
+import { timerView, type Display, type TaskChoice, type TimerCommand, type TimerView } from "./shared/features/focus/companion-window";
+import { floatingChannel, type CompanionMessage } from "./shared/features/focus/native-timer";
 import { emptyData } from "@/features/workspace/model";
 import { applyAppearance, localPreferences } from "@/lib/appearance";
 import { Floating } from "./floating";

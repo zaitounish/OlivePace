@@ -1,13 +1,15 @@
-import { readFile, mkdir, writeFile, copyFile } from "node:fs/promises";
+import { readdir, readFile, mkdir, writeFile, copyFile } from "node:fs/promises";
 import { Buffer } from "node:buffer";
 import { fileURLToPath, URL } from "node:url";
 import { resolve, join } from "node:path";
 import process from "node:process";
 import { parseEnv } from "node:util";
 import { build } from "esbuild";
-import postcss from "postcss";
-import tailwind from "@tailwindcss/postcss";
+import { Leaf, Pause } from "lucide-react";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
+import { packScenes } from "./mac/scenes/pack.mjs";
 
 const desktop = fileURLToPath(new URL(".", import.meta.url));
 const root = resolve(desktop, "..");
@@ -35,7 +37,7 @@ if ((url || publishable) && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)
 const frontend = {
   absWorkingDir: desktop,
   tsconfig: "tsconfig.json",
-  entryPoints: ["dashboard.tsx", "floating.tsx", ...(electron ? [] : ["tauri.ts"])],
+  entryPoints: ["dashboard.tsx", "floating.tsx", ...(electron ? ["panel.tsx"] : ["tauri.ts"])],
   outdir: ui,
   bundle: true,
   minify: true,
@@ -61,25 +63,49 @@ const boot = await build({
 const { appearanceBoot } = await import("data:text/javascript;base64," +
   Buffer.from(boot.outputFiles[0].contents).toString("base64"));
 await writeFile(join(ui, "boot.js"), appearanceBoot);
-// The desktop entry does not import the Next layout. Keep its global rules
-// and workspace base first, then follow actual shared component CSS imports.
-const sheets = new Set([
-  join(root, "src/app/globals.css"),
-  join(root, "src/features/workspace/workspace.css"),
-  ...Object.keys(compiled.metafile.inputs)
-    .filter(name => name.endsWith(".css"))
-    .map(name => resolve(desktop, name)),
-]);
-const css = await Promise.all([...sheets].map(path => readFile(path, "utf8")));
-const styles = await postcss([tailwind({ base: root, optimize: true })]).process(
-  css.join("\n") + '\n@source "../../desktop/dashboard.tsx";', { from: join(root, "src/app/globals.css") },
+// The portable hosts share the same layer order as the web layout, plus Mac panel styles.
+const sheets = [
+  "src/app/palettes.css",
+  ...["base", "smart", "app", "panels", "scenes"].map(name => `desktop/mac/styles/${name}.css`),
+  "src/app/portable.css",
+];
+const styles = await Promise.all(sheets.map(path => readFile(join(root, path), "utf8")));
+await writeFile(
+  join(ui, "style.css"),
+  styles.join("\n")
+    .replaceAll("url(/grove-", "url(grove-")
+    .replaceAll('url("/inter-var.woff2")', 'url("inter-var.woff2")')
+    .replaceAll("url(/inter-var.woff2)", "url(inter-var.woff2)"),
 );
-await writeFile(join(ui, "style.css"), styles.css);
-for (const file of ["olivepace.svg", "google.png", "icon-192.png", "grove-morning.webp", "grove-evening.webp",
+if (electron) await packScenes(ui);
+for (const file of ["olivepace.svg", "google.png", "icon-192.png", "inter-var.woff2",
+  ...(await readdir(join(root, "public"))).filter(name => name.endsWith(".webp")),
   "third-party-notices.txt"]) await copyFile(join(root, "public", file), join(ui, file));
 
-for (const name of ["dashboard", "floating"]) {
-  const main = name === "dashboard";
+if (electron) {
+  // Crisp tray icons visible on both light and dark taskbars.
+  const mark = async (Icon, size, color, strokeWidth) =>
+    sharp(Buffer.from(renderToStaticMarkup(createElement(Icon, { size, color, strokeWidth }))), { density: 72 }).png().toBuffer();
+  const [leaf, pause] = await Promise.all([
+    mark(Leaf, 26, "#16967a", 2.2),
+    mark(Pause, 12, "#ffffff", 2.8),
+  ]);
+  const badge = await sharp({ create: { width: 16, height: 16, channels: 4, background: { r: 217, g: 119, b: 6, alpha: 1 } } })
+    .composite([{ input: pause, left: 2, top: 2 }])
+    .png()
+    .toBuffer();
+  await sharp({ create: { width: 32, height: 32, channels: 4, background: "#0000" } })
+    .composite([{ input: leaf, left: 3, top: 3 }]).png().toFile(join(ui, "menu.png"));
+  await sharp({ create: { width: 32, height: 32, channels: 4, background: "#0000" } })
+    .composite([{ input: leaf, left: 2, top: 2 }, { input: badge, left: 16, top: 16 }]).png().toFile(join(ui, "menu-paused.png"));
+}
+
+const views = [
+  { name: "dashboard", file: "index.html", body: "<body>", scripts: electron ? ["dashboard"] : ["tauri", "dashboard"] },
+  { name: "floating", file: "floating.html", body: '<body class="pane" data-view="floating">', scripts: ["floating"] },
+  ...(electron ? [{ name: "panel", file: "panel.html", body: '<body class="pane" data-view="panel">', scripts: ["panel"] }] : []),
+];
+for (const { file, body, scripts } of views) {
   const page = `<!doctype html>
 <html lang="en" dir="ltr" data-palette="classic" data-theme="system">
 <head>
@@ -89,11 +115,10 @@ for (const name of ["dashboard", "floating"]) {
 <script src="boot.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
-<body><div id="root"></div>
-${main && !electron ? '<script src="tauri.js"></script>' : ''}
-<script src="${name}.js"></script>
+${body}<div id="root"></div>
+${scripts.map((name) => `<script src="${name}.js"></script>`).join("\n")}
 </body></html>`;
-  await writeFile(join(ui, main ? "index.html" : "floating.html"), page);
+  await writeFile(join(ui, file), page);
 }
 
 // Repackage the existing RGBA app icon. Keep generated formats out of the web bundle.
@@ -122,7 +147,7 @@ await writeFile(join(icons, "128x128@2x.png"), entries[5]);
 if (electron) {
   await build({
     absWorkingDir: join(desktop, "electron"), tsconfig: "tsconfig.json",
-    entryPoints: ["main.ts", "preload.ts"], platform: "node", target: "node24",
+    entryPoints: ["main.ts", "preload.ts", "companion-preload.ts"], platform: "node", target: "node24",
     // An independently configured build must never silently switch projects.
     define: { "process.env.OLIVEPACE_RELEASE_UPDATES": JSON.stringify(
       process.env.OLIVEPACE_RELEASE_UPDATES === "1" && !!url && !!publishable ? "1" : "0"

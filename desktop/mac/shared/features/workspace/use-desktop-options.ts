@@ -1,25 +1,29 @@
 import { useState } from "react";
-import type { DesktopOptions } from "@/lib/desktop";
+import { configureDesktop, desktopOptions, desktopSettingsUnavailable, type DesktopOptions } from "@/lib/desktop";
 import type { Locale } from "@/lib/preferences";
+import { macHost } from "../../../host";
 import { configure, options, shortcutsUnavailable } from "../../../shortcut";
 
-// Every change is tried at once. What the Mac refuses is not kept.
+// Each native host validates its own shortcuts before saving.
 export function useDesktopOptions(locale: Locale) {
-  const [current, set] = useState(options);
-  const [status, report] = useState<"ready" | "busy" | "error">(() => shortcutsUnavailable() ? "error" : "ready");
+  const nativeMac = !!macHost();
+  const read = nativeMac ? options : desktopOptions;
+  const [current, set] = useState(read);
+  const [status, report] = useState<"ready" | "busy" | "error">(() => (nativeMac ? shortcutsUnavailable() : desktopSettingsUnavailable()) ? "error" : "ready");
   return {
     current, status,
     change: async (patch: Partial<DesktopOptions>) => {
       report("busy");
       try {
-        await configure(locale, { ...options(), ...patch });
+        const save = nativeMac ? configure : configureDesktop;
+        await save(locale, { ...read(), ...patch });
         report("ready");
         return true;
       } catch {
         report("error");
         return false;
       } finally {
-        set(options());
+        set(read());
       }
     },
   };

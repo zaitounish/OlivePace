@@ -1,10 +1,10 @@
 import { minute, pauseClock, type Interval } from "@/features/focus/clock";
 import { assignCategory, resolveTaskCategory, taskChanges } from "@/features/planning/categories";
 import { recurring } from "@/features/planning/planning";
-import { linkTasks } from "@/features/progress/progress";
+import { linkTasks, targetLimit } from "@/features/progress/progress";
 import {
   habitSources, localDay, newTask, shiftDay,
-  type Block, type Category, type Data, type Entry, type Task,
+  type Block, type Category, type Data, type Entry, type Habit, type HabitSchedule, type Task,
 } from "@/features/workspace/model";
 import type { Shown } from "../sheets/open";
 import type { Kind, Parsed } from "./parse";
@@ -18,6 +18,9 @@ export type Overrides = {
   priority?: 0 | 1 | 2 | null;
   repeat?: "daily" | "weekly" | null;
   category?: { id: string } | { name: string } | null;
+  period?: HabitSchedule["period"];
+  every?: number;
+  categoryIds?: string[];
   days?: number[];
   target?: number;
   taskId?: string | null;
@@ -36,6 +39,10 @@ export type Values = {
   priority?: 0 | 1 | 2;
   repeat?: "daily" | "weekly";
   category?: { id: string } | { name: string };
+  period?: HabitSchedule["period"];
+  every?: number;
+  categoryIds?: string[];
+  links?: string[];
   days: number[];
   target: number;
   from?: number;
@@ -114,7 +121,16 @@ export function resolve(kind: Kind, parsed: Parsed, overrides: Overrides, data: 
       repeat,
     };
   }
-  if (kind === "goal") return { ...values, date: overrides.date ?? parsed.date ?? "" };
+  if (kind === "habit" || kind === "goal") {
+    const { categoryIds, links, period } = overrides;
+    const linked = { ...values, categoryIds: categoryIds?.length ? categoryIds : undefined, links };
+    if (kind === "goal") return { ...linked, date: overrides.date ?? parsed.date ?? "" };
+    const every = period === "custom" ? overrides.every : undefined;
+    // Only clamp after a schedule edit. Impossible typed weekly targets still need feedback.
+    const edited = period !== undefined || overrides.days !== undefined || overrides.every !== undefined;
+    const limit = targetLimit(period, days, every);
+    return { ...linked, period, every, target: edited && limit > 0 ? Math.min(target, limit) : target };
+  }
   if (kind !== "block" && kind !== "session") return values;
 
   // The parser moves a passed time to tomorrow, which is wrong for a past session.
@@ -159,6 +175,16 @@ function categoryFor(data: Data, wanted: Values["category"], now: number): { cat
   return category ? { category, patch: {} } : null;
 }
 
+function habitItem(id: string, values: Values, now: number): Habit | null {
+  const { title, days, target, period, every, categoryIds } = values;
+  if (!days.length || !Number.isInteger(target) || target < 1 || target > targetLimit(period, days, every)
+    || (period === "custom" && (!every || !Number.isInteger(every) || every < 1 || every > 3650))) return null;
+  return {
+    id, title, days, target, period: period === "week" ? undefined : period, every, categoryIds,
+    checks: [], rest: [], since: localDay(now),
+  };
+}
+
 export function toPatch(kind: Kind, parsed: Parsed, overrides: Overrides, data: Data, now: number): Partial<Data> | { error: Problem } {
   const values = resolve(kind, parsed, overrides, data, now);
   const { title } = values;
@@ -170,9 +196,12 @@ export function toPatch(kind: Kind, parsed: Parsed, overrides: Overrides, data: 
   if (kind === "idea") return { inbox: [{ id, title }, ...data.inbox] };
 
   if (kind === "habit") {
-    const { days, target } = values;
-    if (!days.length || target > days.length) return { error: "days" };
-    return { habits: [...data.habits, { id, title, days, target, checks: [], rest: [], since: localDay(now) }] };
+    const item = habitItem(id, values, now);
+    if (!item) return { error: "days" };
+    return {
+      habits: [...data.habits, item],
+      ...(overrides.links?.length ? { tasks: linkTasks(data.tasks, "habits", id, overrides.links) } : {}),
+    };
   }
 
   if (kind === "goal") {
@@ -180,7 +209,7 @@ export function toPatch(kind: Kind, parsed: Parsed, overrides: Overrides, data: 
     if (names.some((name) => name.length > 120)) return { error: "long" };
     const milestones = names.map((name) => ({ id: crypto.randomUUID(), title: name, done: false }));
     return {
-      goals: [...data.goals, { id, title, due: values.date, milestones, done: false }],
+      goals: [...data.goals, { id, title, due: values.date, milestones, done: false, categoryIds: values.categoryIds }],
       ...(overrides.links?.length ? { tasks: linkTasks(data.tasks, "goals", id, overrides.links) } : {}),
     };
   }
@@ -242,7 +271,7 @@ export function cleanLines(text: string) {
 }
 
 // Everything the panel understood, carried over to the full sheet. Nothing is saved yet.
-export function toSheet(kind: Kind, parsed: Parsed, overrides: Overrides, data: Data, now: number): Shown | { error: Problem } | null {
+export function toSheet(kind: Kind, parsed: Parsed, overrides: Overrides, data: Data, now: number): (Shown & { links?: string[] }) | { error: Problem } | null {
   const values = resolve(kind, parsed, overrides, data, now);
   const { title } = values;
   const id = crypto.randomUUID();
@@ -258,11 +287,14 @@ export function toSheet(kind: Kind, parsed: Parsed, overrides: Overrides, data: 
       repeat: values.repeat, ...labelled,
     },
   };
-  if (kind === "habit") return { kind, item: { id, title, days: values.days, target: values.target, checks: [], rest: [], since: localDay(now) } };
+  if (kind === "habit") {
+    const item = habitItem(id, values, now);
+    return item ? { kind, item, links: values.links } : { error: "days" };
+  }
   if (kind === "goal") {
     const milestones = (overrides.milestones ?? []).filter((name) => name.trim())
       .map((name) => ({ id: crypto.randomUUID(), title: name.trim().slice(0, 120), done: false }));
-    return { kind, links: overrides.links, item: { id, title, due: values.date, milestones, done: false } };
+    return { kind, links: overrides.links, item: { id, title, due: values.date, milestones, done: false, categoryIds: values.categoryIds } };
   }
   const { from = now - quarter, to = from + (values.minutes ?? 15) * minute, taskId } = values;
   if (kind === "block") return { kind, item: { id, title, from, to, taskId } };

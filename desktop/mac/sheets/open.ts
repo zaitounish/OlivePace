@@ -1,12 +1,13 @@
 import { useEffect, useId, useSyncExternalStore } from "react";
-import type { CategoryMode } from "@/features/planning/use-category-draft";
+import type { CategoryMode } from "../shared/features/planning/use-category-draft";
 import type { Block, Category, Entry, Goal, Habit, Task } from "@/features/workspace/model";
 
 // What a sheet shows. An item that is not saved yet is a new one.
 export type Shown =
   | { kind: "task"; item: Task; idea?: string }
-  | { kind: "habit"; item: Habit }
+  | { kind: "habit"; item: Habit; links?: string[] }
   | { kind: "goal"; item: Goal; links?: string[] }
+  | { kind: "pin" }
   | { kind: "block"; item: Block }
   | { kind: "session"; item: Entry }
   | { kind: "category"; item?: Category; mode?: CategoryMode }
@@ -51,6 +52,11 @@ export function useDraft(on: boolean) {
     markDraft(key, on);
     return () => markDraft(key, false);
   }, [key, on]);
+}
+
+// The quick-add draft can survive dismissal even when no dialog has focus.
+export function hasUnfinishedInput() {
+  return open > 0 || drafts.size > 0;
 }
 
 export function useDrafting() {

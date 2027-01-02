@@ -48,6 +48,13 @@ FunctionEnd
 
 Section "OlivePace"
   SetShellVarContext current
+  IfSilent install_files 0
+  nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /F /T /IM OlivePace.exe'
+  Pop $0
+  Pop $1
+  StrCmp $0 "0" 0 install_files
+  Sleep 500
+install_files:
   SetOutPath "$INSTDIR"
   File /r "${APP_ROOT}\*"
   WriteUninstaller "$INSTDIR\Uninstall OlivePace.exe"
@@ -65,6 +72,12 @@ SectionEnd
 
 Section "Uninstall"
   SetShellVarContext current
+  nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /F /T /IM OlivePace.exe'
+  Pop $0
+  Pop $1
+  StrCmp $0 "0" 0 uninstall_files
+  Sleep 500
+uninstall_files:
   WinShell::UninstAppUserModelId "${APP_ID}"
   Delete "$SMPROGRAMS\OlivePace.lnk"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"

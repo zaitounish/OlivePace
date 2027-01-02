@@ -5,9 +5,9 @@ import { countText, numerals, words } from "../text";
 
 // How far a habit is in the week, month or run of days this day belongs to.
 export function habitCount(data: Data, habit: Habit, day: string, locale: Locale) {
-  const { first, until, period, target, every } = habitPeriod(habit, day, data.weekLocale ?? locale);
+  const { first, until, period, target, requested, every } = habitPeriod(habit, day, data.weekLocale ?? locale);
   const count = [...habitDates(data.history, habit)].filter((date) => date >= first && date < until).length;
-  return { count, target, period, every };
+  return { count, target, requested, first, until, period, every };
 }
 
 const run = (every: number, locale: Locale) => countText(every, locale, ["day", "days"], ["يوم", "يومين", "أيام", "يوم"]);

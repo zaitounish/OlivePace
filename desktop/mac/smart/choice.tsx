@@ -350,7 +350,8 @@ function Dropdown<T>(p: Shared<T> & Single<T> & {
 }
 
 export function Choice<T>({ value, onChange, ...p }: Shared<T> & Single<T> & { value: T | undefined; onChange: (value: T) => void }) {
-  return <Dropdown {...p} chosen={(option) => value !== undefined && same(option, value)} pick={onChange} />;
+  const chosen = (option: T) => value !== undefined && same(option, value);
+  return <Dropdown {...p} chosen={chosen} pick={(option) => { if (!chosen(option)) onChange(option); }} />;
 }
 
 export function ChoiceMany<T>({ values, onChange, ...p }: Shared<T> & { values: T[]; onChange: (values: T[]) => void }) {

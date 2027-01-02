@@ -292,7 +292,7 @@ export function emptyData(): Data {
       activity: "",
       style: "circular",
       accent: "",
-      background: "plain",
+      background: "morning",
       sound: "off",
     },
   };

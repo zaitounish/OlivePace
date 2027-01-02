@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { floatingChannel } from "@/features/focus/native-timer";
-import { timerCommand, timerView } from "@/features/focus/companion-window";
+import { floatingChannel } from "./shared/features/focus/native-timer";
+import { timerCommand, timerView } from "./shared/features/focus/companion-window";
 import { currentTime } from "@/features/sync/clock-source";
 import type { Status } from "@/features/sync/controller";
 import type { Page } from "@/features/workspace/model";

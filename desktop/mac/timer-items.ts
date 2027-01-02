@@ -1,4 +1,4 @@
-import type { TimerCommand, TimerView } from "@/features/focus/companion-window";
+import type { TimerCommand, TimerView } from "./shared/features/focus/companion-window";
 import { words } from "./text";
 
 export function timerState(view: TimerView) {

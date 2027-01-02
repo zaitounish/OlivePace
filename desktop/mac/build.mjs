@@ -85,7 +85,8 @@ for (const locale of ["en", "ar"]) {
 // WebKit only knows some properties by their -webkit- names, user-select among them. This
 // adds those names for the oldest web view the app runs in, the one of macOS 14.
 for (const file of [join(root, "src/app/palettes.css"), ...["base.css", "smart.css", "app.css", "panels.css", "scenes.css"].map((name) => join(mac, "styles", name))]) {
-  const { code } = await transform(await readFile(file, "utf8"), { loader: "css", target: "safari17" });
+  const source = (await readFile(file, "utf8")).replaceAll("url(/grove-", "url(grove-");
+  const { code } = await transform(basename(file) === "app.css" ? '@import url("panels.css");\n' + source : source, { loader: "css", target: "safari17" });
   if (/(?<!-webkit-)user-select/.test(code.replace(/-webkit-user-select:[^;]*;\s*user-select/g, ""))) throw new Error("Text would be selectable");
   await writeFile(join(ui, basename(file)), code);
 }
@@ -123,7 +124,7 @@ const set = join(icons, "icon.iconset");
 await mkdir(set, { recursive: true });
 for (const size of [16, 32, 128, 256, 512]) for (const scale of [1, 2])
   await tile(size * scale).toFile(join(set, `icon_${size}x${size}${scale === 2 ? "@2x" : ""}.png`));
-execFileSync("iconutil", ["-c", "icns", "-o", join(icons, "icon.icns"), set]);
+if (process.platform === "darwin" || !process.argv.includes("--ui-only")) execFileSync("iconutil", ["-c", "icns", "-o", join(icons, "icon.icns"), set]);
 await tile(512).toFile(join(icons, "icon.png"));
 // The menu bar draws a picture 22 points high. The leaf is 15 of them, as in the panel.
 const mark = async (Icon, size) => sharp(Buffer.from(renderToStaticMarkup(createElement(Icon, { size, color: "#000" }))), { density: 72 }).png().toBuffer();

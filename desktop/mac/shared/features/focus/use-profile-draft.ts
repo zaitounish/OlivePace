@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { currentTime } from "../sync/clock-source";
-import { equivalent } from "../workspace/changes";
-import type { Data, Profile, Screen } from "../workspace/model";
-import { changeTarget, minute } from "./clock";
+import { currentTime } from "@/features/sync/clock-source";
+import { equivalent } from "@/features/workspace/changes";
+import type { Data, Profile, Screen } from "@/features/workspace/model";
+import { changeTarget, minute } from "@/features/focus/clock";
 
 type Fields = Pick<Profile, "duration" | "short" | "long" | "rounds" | "activity" | "autoFocus" | "autoBreak">;
 

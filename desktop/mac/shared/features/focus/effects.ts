@@ -1,14 +1,14 @@
 import { desktopHost } from "@/lib/desktop";
-import { currentTime } from "../sync/clock-source";
+import { currentTime } from "@/features/sync/clock-source";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
-import { type Screen } from "../workspace/model";
-import { pauseClock, readClock, resumeClock, totalTime } from "./clock";
-import { autoAdvance, startFocus } from "./actions";
+import { type Screen } from "@/features/workspace/model";
+import { pauseClock, readClock, resumeClock, totalTime } from "@/features/focus/clock";
+import { autoAdvance, startFocus } from "@/features/focus/actions";
 
-import { boundaryKey, claimBoundary, notify, phaseSound } from "./alerts";
+import { boundaryKey, claimBoundary, notify, phaseSound } from "@/features/focus/alerts";
 import {
   audible, closeSound, observeSound, playAmbient, playSound, quiet, setVolume, soundReady, unlockSound,
-} from "./sounds";
+} from "@/features/focus/sounds";
 
 export function useFocusEffects({ data, device, detached, update, t, go, now: renderTime }: Screen) {
   const { clock, shortcuts } = data;

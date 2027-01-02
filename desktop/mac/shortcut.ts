@@ -1,9 +1,10 @@
-import { desktopHost, initialDesktop, shortcuts, type DesktopOptions } from "@/lib/desktop";
+import { desktopHost, initialDesktop, type DesktopOptions } from "@/lib/desktop";
 import type { Locale } from "@/lib/preferences";
 import { macHost } from "./host";
 
 export const defaultToggle = "Control+Alt+Command+P";
 const key = "olivepace:desktop:v1";
+const macShortcuts = ["toggle", "focus", "floating"] as const;
 
 // ⌘ combinations are for the Mac only, so src/lib/desktop.ts does not know them.
 function validShortcut(value: string) {
@@ -14,7 +15,7 @@ function validShortcut(value: string) {
 
 export function validOptions(value: DesktopOptions) {
   if (typeof value?.tray !== "boolean" || typeof value?.startup !== "boolean") return false;
-  const keys = shortcuts.map((name) => value[name]).filter((name) => name !== "");
+  const keys = macShortcuts.map((name) => value[name]).filter((name) => name !== "");
   return keys.every(validShortcut) && new Set(keys).size === keys.length;
 }
 
@@ -81,7 +82,11 @@ let turn: Promise<unknown> = Promise.resolve();
 export function recording(on: boolean) {
   if (on !== quiet) {
     quiet = on;
-    turn = turn.then(() => macHost()?.record(on)).catch(() => undefined);
+    turn = turn.then(() => {
+      const mac = macHost();
+      if (mac) return mac.record(on);
+      return desktopHost()?.record?.(on);
+    }).catch(() => undefined);
   }
   return turn;
 }

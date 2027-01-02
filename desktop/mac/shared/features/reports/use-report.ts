@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import { useFormVersion } from "../workspace/use-draft";
-import { habitDates, localDay, shiftDay, type InsightGroup, type Screen } from "../workspace/model";
-import { metricAllowed, type Metric } from "./breakdown";
+import { useFormVersion } from "@/features/workspace/use-draft";
+import { habitDates, localDay, shiftDay, type InsightGroup, type Screen } from "@/features/workspace/model";
+import { metricAllowed, type Metric } from "@/features/reports/breakdown";
 import { explore, namedRows, type Filters } from "./explore";
-import { reportPeriod, reportWindow, summarize, type ReportRange, type Window } from "./metrics";
+import { reportPeriod, reportWindow, summarize, type ReportRange, type Window } from "@/features/reports/metrics";
 
 export function rangeNames(t: Screen["t"]): Record<ReportRange, string> {
   return {

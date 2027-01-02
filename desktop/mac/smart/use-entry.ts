@@ -14,7 +14,10 @@ export type Draft = {
   lines?: { text: string; on: boolean }[];
   pasted?: number;
 };
-type Choice = keyof Pick<Overrides, "date" | "time" | "minutes" | "priority" | "repeat" | "category">;
+type Choice = keyof Pick<Overrides,
+  "date" | "time" | "minutes" | "priority" | "repeat" | "category" |
+  "period" | "every" | "categoryIds" | "links" | "days" | "target"
+>;
 
 const joined: Partial<Record<Choice, Field[]>> = { date: ["date", "time"], time: ["time", "range"] };
 
@@ -52,8 +55,9 @@ export function useEntry({ data, now, locale, draft }: { data: Data; now: number
     // Typed words go back into the name. A picked value is simply dropped.
     remove(field: Choice) {
       const next = { ...overrides };
-      const fields = joined[field] ?? [field as Field];
+      const fields: (Choice | Field)[] = joined[field] ?? [field];
       for (const key of field === "date" ? ["date", "time"] as const : [field]) delete next[key];
+      if (field === "period") delete next.every;
       if (field === "category" && next.preset?.categoryId) next.category = null;
       const typed = parsed.spans.map((span) => span.field).filter((item) => fields.includes(item));
       change({ overrides: next, ignored: [...ignored, ...typed] });

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 // The name of the thing is the title of its sheet. It wraps, but holds a single line of text.
-export function TitleField(p: { label: string; most: number; value: string; onChange: (value: string) => void }) {
+export function TitleField(p: { label: string; placeholder?: string; most: number; value: string; onChange: (value: string) => void }) {
   const field = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const node = field.current!;
@@ -16,7 +16,7 @@ export function TitleField(p: { label: string; most: number; value: string; onCh
     return () => watch.disconnect();
   }, [p.value]);
   return (
-    <textarea ref={field} className="title" rows={1} dir="auto" aria-label={p.label} placeholder={p.label} maxLength={p.most} spellCheck={false} value={p.value}
+    <textarea ref={field} className="title" rows={1} dir="auto" aria-label={p.label} placeholder={p.placeholder ?? p.label} maxLength={p.most} spellCheck={false} value={p.value}
       onChange={(event) => p.onChange(event.target.value.replace(/\s*\n\s*/g, " "))}
       onKeyDown={(event) => { if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) event.preventDefault(); }} />
   );

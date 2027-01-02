@@ -1,8 +1,8 @@
 import { useDeferredValue, useMemo, useState } from "react";
-import { minute, pauseClock, type Interval } from "../focus/clock";
-import { currentTime } from "../sync/clock-source";
-import { nameOf, type Category, type Data, type Screen, type Task } from "../workspace/model";
-import { moveCategory, moveTasks, nameKey, reorderTasks, tasksByCategory } from "./categories";
+import { minute, pauseClock, type Interval } from "@/features/focus/clock";
+import { currentTime } from "@/features/sync/clock-source";
+import { nameOf, type Category, type Data, type Screen, type Task } from "@/features/workspace/model";
+import { moveCategory, moveTasks, nameKey, reorderTasks, tasksByCategory } from "@/features/planning/categories";
 import { categoryLabel } from "./category-symbols";
 
 export type Status = "all" | "open" | "done" | "archived" | "removed";

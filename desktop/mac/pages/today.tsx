@@ -1,11 +1,11 @@
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
-import { Check, Coffee, Flag, Leaf, Pause, Play, SkipForward } from "lucide-react";
+import { Check, Coffee, Flag, Leaf, ListPlus, Pause, Pin, Play, SkipForward } from "lucide-react";
 import { startFocus } from "@/features/focus/actions";
 import { readClock } from "@/features/focus/clock";
-import { timerCommand, timerView, type TimerCommand } from "@/features/focus/companion-window";
-import { useTimer } from "@/features/focus/use-timer";
+import { timerCommand, timerView, type TimerCommand } from "../shared/features/focus/companion-window";
+import { useTimer } from "../shared/features/focus/use-timer";
 import { toggleDone } from "@/features/planning/categories";
-import { forToday } from "@/features/planning/planning";
+import { forToday, pinForToday } from "@/features/planning/planning";
 import { scheduled } from "@/features/progress/progress";
 import { currentTime } from "@/features/sync/clock-source";
 import { dashboardColumns, type Column } from "@/features/workspace/layout";
@@ -203,6 +203,7 @@ function Tasks({ screen }: { screen: MacScreen }) {
     const category = categories.get(task.categoryId ?? "");
     const playing = task.id === live;
     const late = !task.done && !!task.date && task.date < day;
+    const pinned = task.pinnedOn === day && task.date !== day;
     return (
       <div key={task.id} role="listitem" data-row={task.id} className={`li${task.done ? " done" : ""}${playing ? " sel" : ""}`}
         onContextMenu={(event) => menu.show(event, task, rows)}>
@@ -211,6 +212,12 @@ function Tasks({ screen }: { screen: MacScreen }) {
           {task.done ? <Check className="i" /> : null}
         </button>
         <button type="button" className="t line1" dir="auto" title={[title, task.dueTime && timeText(task.dueTime, locale)].filter(Boolean).join(" · ")} onClick={() => menu.edit(task.id)}>{title}</button>
+        {pinned ? (
+          <button type="button" className="ib pin-btn" aria-label={t("Unpin ", "شيل التثبيت ") + title} title={t("Unpin from Today", "شيل التثبيت من النهارده")}
+            onClick={() => update({ tasks: pinForToday(data.tasks, [task.id], null) })}>
+            <Pin className="i" />
+          </button>
+        ) : null}
         {task.priority === 2 && !task.done ? <Flag className="i flag" role="img" aria-label={t("High priority", "أولوية عالية")} aria-hidden={false} /> : null}
         {late ? <span className="cap num late">{t("Due", "ميعاد")} {dateText(task.date, locale, { day: "numeric", month: "short" })}</span>
           : task.date > day ? <span className="cap num">{dateText(task.date, locale, { day: "numeric", month: "short" })}</span> : null}
@@ -221,7 +228,7 @@ function Tasks({ screen }: { screen: MacScreen }) {
           aria-label={t("Focus on ", "ركّز على ") + title} title={t("Start focus", "ابدأ التركيز")}
           onClick={() => {
             update(startFocus(data, task.id, currentTime()));
-            if (data.layouts?.desktop?.some((widget) => widget.id === "timer" && widget.hidden)) screen.go("focus");
+            if (data.layouts?.[screen.phone ? "phone" : "desktop"]?.some((widget) => widget.id === "timer" && widget.hidden)) screen.go("focus");
           }}>
           <Play className="i" />
         </button>
@@ -233,6 +240,10 @@ function Tasks({ screen }: { screen: MacScreen }) {
       <div className="sec">
         <h2 id="today-tasks">{t("Tasks", "المهام")}</h2>
         {rows.length ? <span className="sub">{numerals(t(`${done} of ${rows.length} done`, `خلصت ${done} من ${rows.length}`), locale)}</span> : null}
+        <span className="sp" />
+        <button type="button" className="btn g choose-existing" onClick={() => screen.open({ kind: "pin" })}>
+          <ListPlus className="i" />{t("Choose existing", "اختار من مهامك")}
+        </button>
       </div>
       <div role="list" aria-labelledby="today-tasks" onKeyDown={(event) => listKeys(event, (id) => {
         const task = rows.find((item) => item.id === id);
@@ -351,7 +362,7 @@ export function Today({ screen }: { screen: MacScreen }) {
   const narrow = (column: Column) => column.widgets.some((widget) => widget.id === "timer");
   return (
     <div className="body">
-      {rowsOf(dashboardColumns(screen.data.layouts?.desktop, false)).map((row) => (
+      {rowsOf(dashboardColumns(screen.data.layouts?.[screen.phone ? "phone" : "desktop"], screen.phone)).map((row) => (
         <div key={row[0]!.widgets[0]!.id} className="today"
           style={{ gridTemplateColumns: row[0]!.wide || row.length === 1 && !narrow(row[0]!) ? "minmax(0,1fr)"
             : row.length === 1 ? "332px" : row.some(narrow) ? row.map((column) => narrow(column) ? "332px" : "minmax(0,1fr)").join(" ") : "repeat(2,minmax(0,1fr))" }}>

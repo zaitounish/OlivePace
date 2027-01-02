@@ -1,6 +1,6 @@
 # OlivePace for Mac
 
-A Mac app for OlivePace, built with Tauri 2. It uses the same account, data, timer and sync rules as the web app, with its own Mac screens. It speaks English and Egyptian Arabic.
+A Mac app for OlivePace, built with Tauri 2. It shares its screens, account, data, timer and sync rules with the web, Windows and Linux apps. It speaks English and Egyptian Arabic.
 
 ![Today with a running timer, the day's tasks and habits.](screenshots/today.webp)
 
@@ -79,20 +79,22 @@ Signing out clears the account's offline copy. Wait for **Synced** first, or exp
 
 ## Work on it
 
-Everything lives in `desktop/mac`. The web app and the other desktop app do not depend on it.
+The Mac interface in this directory is also the source for the web, Windows and Linux apps. Edit shared pages, sheets, the sign-in form and the floating timer here. Test a change in the local web preview as well as the Mac build. Native menus, the menu bar, window management and Keychain stay in the Mac host. Other clients load `src/app/portable.css` for small screens and portable controls.
 
 | Folder | What it holds |
 | --- | --- |
 | `pages`, `sheets`, `panels`, `parts` | The screens and their pieces |
 | `smart` | Quick adding, dropdowns and suggestions |
-| `scenes` | The Focus backgrounds |
-| `shared` | Mac copies of files from `src` that mix rules with web screens |
+| `scenes` | The Focus picker and scene logic. Artwork lives in the root `public` directory. |
+| `shared` | Hooks for these screens and adapters for the native host |
 | `src-tauri` | The Rust side: windows, menu bar, menus, Keychain and sleep |
 | `design` | Sample data and the tool that renders every screen |
 
-The data rules, sync and storage are imported straight from `src`. When a file in `src` holds both rules and a web screen, `shared` has a copy with the rules only. `shared/originals.json` names the source of each copy. **When one of those files changes in `src`, bring the change into its copy.** The build stops if a copy and its original end up in the same app.
+Data rules, sync and storage come from `src`. The shared screen hooks use explicit imports on every platform. The Mac bundler also redirects selected imports to its native versions. The timer snapshot and commands live in `src/features/focus/timer-protocol.ts`. `shared/originals.json` names the source of each copy. **When one of those files changes in `src`, bring the change into its copy.** The build stops if a copy and its original end up in the same app.
 
 ### Check it
+
+To compile only the interface and reference fixtures from any platform, run `npm --prefix desktop/mac run assets -- --ui-only` from the repository root. This skips native icon generation.
 
 Run these in `desktop/mac`. The screen tests need Google Chrome in `/Applications`, and skip themselves without it.
 
@@ -108,6 +110,5 @@ npx eslint . --max-warnings 0
 ## Not there yet
 
 - The app does not update itself.
-- Daily pins, monthly and custom habits, and category links on habits and goals are made on the web. The Mac app shows, counts and keeps them.
 - Sign-in and sync with a live server, notifications and waking from real sleep still need testing on a real account.
 - It was only built and tried on Apple silicon, not on an Intel Mac.

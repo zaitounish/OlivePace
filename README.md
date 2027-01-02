@@ -21,7 +21,9 @@
   <a href="LICENSE">MIT license</a>
 </p>
 
-[![OlivePace Classic in dark mode. Today shows a running Pomodoro, daily focus progress, a task list, and three habits.](docs/screenshots/today.png)](docs/screenshots/today.png)
+[![Today on Mac with a running timer, tasks and habits.](desktop/mac/screenshots/today.webp)](desktop/mac/screenshots/today.webp)
+
+The current source uses the [Mac interface contributed by @iikareem](https://github.com/zaitounish/OlivePace/pull/1) across the web, Windows, Linux and macOS. These clients render the same screens, controls and Focus artwork. System fonts and window controls follow the device. On phones the sidebar moves to the bottom.
 
 Start a timer for *Write the project introduction* on **Today**. Finish the session and OlivePace logs your focus time and checks off the linked habit, *Work on my portfolio*. The task stays open until you finish writing. Mark it complete to advance the goal, *Publish my portfolio*.
 
@@ -29,7 +31,7 @@ The [hosted app](https://olivepace.vercel.app/today) requires sign-in. The [loca
 
 ## Desktop downloads
 
-The [v0.2.2 prerelease](https://github.com/zaitounish/OlivePace/releases/tag/v0.2.2) lets you pick existing tasks for Today, schedule weekly, monthly or custom habits, and link categories to habits and goals. It also updates the task and time block editors and makes search menus follow your theme.
+The downloads below predate the shared Mac interface. The [v0.2.2 prerelease](https://github.com/zaitounish/OlivePace/releases/tag/v0.2.2) lets you pick existing tasks for Today, schedule weekly, monthly or custom habits, and link categories to habits and goals. It also updates the task and time block editors and makes search menus follow your theme.
 
 Already on 0.2.1? Open **Settings → App updates → Check and download**. For a first install or an upgrade from 0.2.0 or earlier, choose an x64 package below.
 
@@ -50,7 +52,16 @@ The packages are unsigned at the operating system level. The updater checks a si
 
 ## Screenshots
 
-These screenshots come from the running development preview with synthetic data. Select an image to view it at full resolution.
+These Mac references show the shared interface using sample data.
+
+| Focus | Habits in dark mode |
+| :---: | :---: |
+| [![Focus in the morning grove.](desktop/mac/screenshots/focus.webp)](desktop/mac/screenshots/focus.webp) | [![Week of habit check-ins.](desktop/mac/screenshots/habits-dark.webp)](desktop/mac/screenshots/habits-dark.webp) |
+
+<details>
+<summary>Earlier web interface and desktop v0.2.2</summary>
+
+These older examples use synthetic data from the development preview.
 
 | Planning the day | Reviewing a month |
 | :---: | :---: |
@@ -60,9 +71,11 @@ These screenshots come from the running development preview with synthetic data.
 | :---: | :---: | :---: |
 | [![A running Flowtime session on a phone with a soft morning grove background.](docs/screenshots/focus-mobile.png)](docs/screenshots/focus-mobile.png) | [![Today in Egyptian Arabic with right-to-left navigation and a running Pomodoro.](docs/screenshots/today-ar.png)](docs/screenshots/today-ar.png) | [![The optional olive grove, level progress, and companion on mobile.](docs/screenshots/garden-mobile.png)](docs/screenshots/garden-mobile.png) |
 
+</details>
+
 ## Focus and appearance
 
-- **Floating timer.** Open Minimal, Compact, or Expanded from Today or Focus. Document Picture-in-Picture keeps the timer above other windows in supported browsers. Elsewhere, a resizable panel stays inside the app. Closing it leaves the session running.
+- **Floating timer.** Open Minimal, Compact, or Expanded from Today or Focus. Document Picture-in-Picture keeps the timer above other windows in supported browsers. Other browsers show a movable panel inside the app. On the web, Windows and Linux, select the digits to change size or use the timer controls. Closing it leaves the session running.
 - **Personalization.** Choose from nine free palettes, including OlivePace Classic, and Light, Dark, or System appearance. Switch between circular, digital, minimal, and progress-bar timers. Arrange desktop and mobile widgets independently or restore the default layout in Settings.
 - **Sound and notifications.** Preview six offline sounds or choose Silent separately for focus, short breaks, and long breaks. Set the volume, mute audio, or opt into ticking and ambient sound. Notification permission is separate from audio.
 
@@ -104,13 +117,14 @@ Open **Settings → App updates** to see the installed version or check manually
 
 ## Architecture
 
-OlivePace uses **Next.js App Router, React, strict TypeScript, and Tailwind CSS**. Supabase provides authentication, PostgreSQL, and Realtime. Serwist manages the PWA service worker.
+OlivePace uses **Next.js App Router, React, strict TypeScript and shared CSS**. Supabase provides authentication, PostgreSQL, and Realtime. Serwist manages the PWA service worker.
 
 | Engineering decision | How it works |
 | --- | --- |
 | [One clock across views](src/features/focus) | The timer derives elapsed time from timestamps and active intervals. The dashboard, Focus view, and floating window share that state. Stale controls cannot finish a newer session. |
 | [Offline editing and recovery](src/features/sync) | IndexedDB stores an account-scoped cache and pending operations. Revision checks and operation IDs protect retries. Conflicting edits can be reviewed before choosing a version. |
 | [Account isolation](supabase/migrations) | Server-side session checks protect the private workspace. PostgreSQL row-level security and ownership checks restrict access to account data. |
+| [Shared interface](desktop/mac) | The sign-in form, navigation, eight workspace pages, sheets and timer use the same React components. The web and desktop builds load the same styles and artwork from [public](public). [Portable styles](src/app/portable.css) handle narrow screens and menus outside macOS. |
 | [Shared desktop client](desktop) | Tauri 2 and the Electron packaging fallback reuse the React workspace and timer. A local client entry keeps the web app’s server-side authentication intact. |
 
 **Project status.** The web app is in active development. Browser and database tests cover local workflows. Live multi-device sync, end-to-end sign-in, and native installer acceptance are still being verified.
@@ -154,7 +168,7 @@ npm --prefix desktop run assets
 npm --prefix desktop run tauri -- --bundles nsis,msi
 ```
 
-On Linux use `--bundles appimage,deb`. On macOS use `--bundles app`. Tauri writes to `src-tauri/target/release/bundle/`. The [Electron fallback](desktop/electron) has separate dependencies. Run `npm ci --prefix desktop/electron` followed by `npm --prefix desktop/electron run package:win` or `package:linux` on the target platform. Local builds are unsigned and may trigger operating system warnings.
+On Linux use `--bundles appimage,deb`. For the native macOS menu bar and windows, follow the [Mac build instructions](desktop/mac/README.md#build-it). Tauri writes to `src-tauri/target/release/bundle/`. The [Electron fallback](desktop/electron) has separate dependencies. Run `npm ci --prefix desktop/electron` followed by `npm --prefix desktop/electron run package:win` or `package:linux` on the target platform. Local builds are unsigned and may trigger operating system warnings.
 
 </details>
 
@@ -184,8 +198,19 @@ Use Python 3.12, Selenium, and headless Chrome. Keep the development server runn
 
 ```sh
 python -m pip install -r tests/e2e/requirements.txt
-npm run test:e2e
+npm run test:shared-ui
 ```
+
+The shared UI tests default to port 3000. Set `OLIVEPACE_PORT` when using another local port.
+
+| Command | Check |
+| --- | --- |
+| `npm run test:shared-ui` | Exercise sign-in, both languages, responsive layouts, menus, scheduling, linked categories and the floating timer. |
+| `python tests/e2e/shared_reference.py` | Compare the preview against the Mac sample at 1180 × 760. Generate the fixture first with `npm --prefix desktop/mac run assets -- --ui-only`. |
+| `python tests/e2e/shared_desktop.py` | Check both local renderers with a signed-out test bridge. Build assets first with `npm --prefix desktop run assets` and `npm --prefix desktop/electron run assets`. |
+| `python tests/e2e/shared_production.py` | After `npm run build`, verify route protection, the offline shell and all cached scenes using a temporary local server. |
+
+The browser journeys below document the earlier interface. Their selectors and screenshots belong to that version.
 
 | Command | Check |
 | --- | --- |

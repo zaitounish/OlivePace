@@ -13,11 +13,13 @@
   --rail:light-dark(#e7ebe9ee,#2a3330f2);
   --raised:light-dark(#fff,#4a5853);
   --field:light-dark(#fff,#33403b);
+  --glass:light-dark(#fffffaca,#17211ec9);
+  --menu-bg:light-dark(#fff,#24302c);
   --pop:0 0 0 .5px light-dark(#0002,#0008),0 12px 36px light-dark(#0b1f1a2e,#0009);
   --ease:cubic-bezier(.2,.8,.2,1);
 }
 /* The design’s dark greens belong to Classic. The other palettes mix the same step of their own. */
-[data-palette]:not([data-palette=classic]){--raised:light-dark(#fff,color-mix(in srgb,var(--surface) 77%,var(--ink)));--field:light-dark(#fff,color-mix(in srgb,var(--surface) 88%,var(--ink)))}
+[data-palette]:not([data-palette=classic]){--rail:light-dark(color-mix(in srgb,var(--color-tint) 92%,var(--color-ink) 4%),color-mix(in srgb,var(--color-surface) 90%,var(--color-ink) 10%));--glass:light-dark(color-mix(in srgb,var(--color-surface) 82%,transparent),color-mix(in srgb,var(--color-canvas) 80%,transparent));--menu-bg:light-dark(var(--color-surface),color-mix(in srgb,var(--color-surface) 88%,var(--color-ink)));--raised:light-dark(#fff,color-mix(in srgb,var(--surface) 77%,var(--ink)));--field:light-dark(#fff,color-mix(in srgb,var(--surface) 88%,var(--ink)))}
 [data-theme=system]{color-scheme:light dark}[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 body{font:13px/18px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;background:var(--surface);user-select:none;cursor:default}
@@ -44,7 +46,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .now{margin:0 0 8px;padding:9px 10px;border-radius:11px;background:light-dark(#ffffffb0,#ffffff12);display:flex;align-items:center;gap:10px}
 .now b{font-size:15px;line-height:18px;font-weight:600;display:block}.now .tx{min-width:0;flex:1;padding:0}.now .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .now .dial{width:30px;height:30px;flex:none}.now .ib svg{width:14px;height:14px}
-.foot{display:flex;align-items:center;gap:7px;padding:4px 4px 0 9px;height:28px}.dot{width:6px;height:6px;border-radius:50%;background:#35a371}
+.foot{display:flex;align-items:center;gap:7px;padding:4px 4px 0 9px;height:28px}.dot{width:6px;height:6px;border-radius:50%;background:var(--color-success)}
 .ib{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--secondary);flex:none}.ib:hover{background:var(--hover);color:var(--ink)}
 .main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
 .bar{height:64px;flex:none;display:flex;align-items:center;gap:8px;padding:0 20px 0 32px;position:relative;z-index:2}
@@ -95,7 +97,7 @@ kbd{font:500 11px/20px -apple-system,sans-serif;padding:0 6px;border-radius:5px;
 
 /* Focus */
 .focus{position:absolute;inset:0;display:grid;grid-template-columns:1fr 288px}
-.glass{background:light-dark(#fffffaca,#17211ec9);backdrop-filter:blur(30px) saturate(1.5);box-shadow:0 0 0 .5px light-dark(#0001,#fff2),0 8px 30px #0002}
+.glass{background:var(--glass);backdrop-filter:blur(30px) saturate(1.5);box-shadow:0 0 0 .5px light-dark(#0001,#fff2),0 8px 30px #0002}
 .side{margin:12px;border-radius:14px;padding:14px;position:relative;display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden}
 .side .li{min-height:42px;padding:0 6px;margin:0 -4px}.side .li .t{font-size:13px}.side .li+.li:before{inset-inline:36px 6px}
 .center{position:relative;display:flex;flex-direction:column;align-items:center;padding-top:74px}

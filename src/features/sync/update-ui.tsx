@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { desktopHost } from "@/lib/desktop";
 import type { UpdateState } from "@/lib/update-types";
 import type { Translate } from "../workspace/model";
+import { Switch } from "../../../desktop/mac/parts/switch";
 import { checkWebUpdate, listenForUpdates } from "./web-updates";
 
 function useUpdates() {
@@ -36,6 +37,7 @@ export function UpdateNotice({ t }: { t: Translate }) {
 }
 
 export function UpdateSettings({ t }: { t: Translate }) {
+  const id = useId();
   const state = useUpdates();
   const [failed, fail] = useState(false);
   if (!state) return null;
@@ -63,34 +65,43 @@ export function UpdateSettings({ t }: { t: Translate }) {
     fail(false);
     void action.catch(() => fail(true));
   }
+  const autoLabel = t("Automatic updates on this device", "تحديث تلقائي على الجهاز ده");
   return (
-    <section className="op-panel op-stack">
-      <h2>{t("App updates", "تحديثات التطبيق")}</h2>
-      <div className="op-actions">
-        <bdi dir="ltr">OlivePace {state.version}</bdi>
-        {state.next && <bdi dir="ltr">· v{state.next}</bdi>}
-      </div>
-      {host && state.phase !== "unsupported" && (
-        <label className="inline-check">
-          <input type="checkbox" checked={state.automatic} onChange={e => request(host.enable(e.target.checked))} />
-          {t("Automatic updates on this device", "تحديث تلقائي على الجهاز ده")}
-        </label>
-      )}
-      <p role="status" className="subtle">{failed ? label.error : label[state.phase]}</p>
-      {state.phase !== "unsupported" && (
-        <div className="op-actions">
-          {host && state.phase === "manual" && (
-            <button className="op-primary" onClick={() => request(host.showPackage())}>
-              {t("Show package", "افتح مكان الحزمة")}
-            </button>
+    <section aria-labelledby={id}>
+      <h3 id={id}>{t("App updates", "تحديثات التطبيق")}</h3>
+      <div className="box">
+        <div className="fr">
+          <div>
+            <span>
+              <bdi dir="ltr">OlivePace {state.version}</bdi>
+              {state.next ? <bdi dir="ltr"> · v{state.next}</bdi> : null}
+            </span>
+            <div className={failed || state.phase === "error" ? "cap warn" : "cap"} role="status">
+              {failed ? label.error : label[state.phase]}
+            </div>
+          </div>
+          {state.phase !== "unsupported" && (
+            <div className="row">
+              {host && state.phase === "manual" && (
+                <button type="button" className="btn p" onClick={() => request(host.showPackage())}>
+                  {t("Show package", "افتح مكان الحزمة")}
+                </button>
+              )}
+              <button type="button" className="btn" disabled={pending}
+                onClick={() => host ? request(host.check()) : checkWebUpdate()}>
+                <RefreshCw className="i" />
+                {host ? t("Check and download", "دوّر ونزّل التحديث") : t("Check for updates", "دوّر على تحديثات")}
+              </button>
+            </div>
           )}
-          <button className="op-secondary" disabled={pending}
-            onClick={() => host ? request(host.check()) : checkWebUpdate()}>
-            <RefreshCw size={16} />
-            {host ? t("Check and download", "دوّر ونزّل التحديث") : t("Check for updates", "دوّر على تحديثات")}
-          </button>
         </div>
-      )}
+        {host && state.phase !== "unsupported" && (
+          <div className="fr">
+            <div>{autoLabel}</div>
+            <Switch label={autoLabel} on={state.automatic} onChange={(on) => request(host.enable(on))} />
+          </div>
+        )}
+      </div>
     </section>
   );
 }

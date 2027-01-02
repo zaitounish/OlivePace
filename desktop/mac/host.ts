@@ -1,4 +1,4 @@
-import type { TimerView } from "@/features/focus/companion-window";
+import type { TimerView } from "./shared/features/focus/companion-window";
 import type { Page } from "@/features/workspace/model";
 import type { Locale, Palette, Theme } from "@/lib/preferences";
 

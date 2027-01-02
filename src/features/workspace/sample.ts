@@ -53,8 +53,12 @@ export function sampleData(now: number): Data {
   ];
   const everyDay = { days: [0, 1, 2, 3, 4, 5, 6], rest: [], since: shiftDay(today, -7) };
   const finished = now - 15 * minute;
+  const start = new Date(today + "T00:00:00").getTime();
+  const base = emptyData();
   return {
-    ...emptyData(),
+    ...base,
+    rewards: "full",
+    profile: { ...base.profile, background: "morning" },
     tasks,
     selected: tasks[0]!.id,
     habits: [
@@ -89,9 +93,20 @@ export function sampleData(now: number): Data {
         title: "Publish my portfolio",
         ar: "انشر البورتفوليو",
         due: shiftDay(today, 21),
-        milestones: [],
+        milestones: [
+          { id: "m1", title: "Choose the projects", ar: "اختار المشاريع", done: true },
+          { id: "m2", title: "Write the case study", ar: "اكتب دراسة الحالة", done: false },
+          { id: "m3", title: "Put it online", ar: "انشره", done: false },
+        ],
         done: false,
       },
+    ],
+    blocks: [
+      { id: "sample-block-1", title: "Project introduction", ar: "مقدمة المشروع", from: start + 10 * 60 * minute, to: start + 11 * 60 * minute, taskId: tasks[0]!.id },
+      { id: "sample-block-2", title: "Case study images", ar: "صور دراسة الحالة", from: start + 14 * 60 * minute, to: start + 15 * 60 * minute, taskId: tasks[1]!.id },
+    ],
+    inbox: [
+      { id: "sample-idea", title: "Collect feedback on the first draft", ar: "اجمع ملاحظات على المسودة الأولى" },
     ],
     history: [
       {

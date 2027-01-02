@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { expect, it } from "vitest";
 import { checkCopies, locate, mac, originals, root } from "./resolve";
 
@@ -22,7 +22,7 @@ it("refuses a bundle with a copied module and its original", () => {
 it("records where every copy came from and copies no data rules", () => {
   const files = readdirSync(join(mac, "shared"), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name) && !entry.name.includes(".test."))
-    .map((entry) => join(entry.parentPath, entry.name).slice(join(mac, "shared/").length));
+    .map((entry) => join(entry.parentPath, entry.name).slice(join(mac, "shared/").length).split(sep).join("/"));
   expect(files.sort()).toEqual(Object.keys(originals).sort());
   for (const name of Object.values(originals)) expect(existsSync(join(root, "src", name))).toBe(true);
   expect(files.filter((name) => /^features\/data\/|controller|clock-source|\/cache/.test(name))).toEqual([]);

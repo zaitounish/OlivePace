@@ -1,5 +1,5 @@
-import type { Screen, Translate } from "../workspace/model";
-import { companionMood, items, rewardsFor } from "./rewards";
+import type { Screen, Translate } from "@/features/workspace/model";
+import { companionMood, items, rewardsFor } from "@/features/garden/rewards";
 
 export function companionText(state: Exclude<ReturnType<typeof companionMood>, "hidden">, t: Translate) {
   return {

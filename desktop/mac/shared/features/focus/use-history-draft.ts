@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { currentTime } from "../sync/clock-source";
-import { useDraft } from "../workspace/use-draft";
-import { localDay, savedHabitSources, type Entry, type Screen } from "../workspace/model";
-import { pauseClock, type Interval } from "./clock";
+import { currentTime } from "@/features/sync/clock-source";
+import { useDraft } from "@/features/workspace/use-draft";
+import { localDay, savedHabitSources, type Entry, type Screen } from "@/features/workspace/model";
+import { pauseClock, type Interval } from "@/features/focus/clock";
 
 function overlaps(a: Interval, b: Interval) {
   return a.from < b.to && b.from < a.to;
@@ -14,10 +14,15 @@ export function useHistoryDraft(screen: Screen, entry: Entry) {
   const [error, setError] = useState("");
   const { existing, merge, conflict, canRemove } = useDraft(entry, data.history, t);
   const others = data.history.filter((item) => item.id !== entry.id);
+  const apply = (index: number, change: Partial<Interval>) =>
+    setRows(before => before.map((r, i) => (i === index ? { ...r, ...change } : r)));
   return {
-    rows, error, existing, conflict,
-    apply: (index: number, change: Partial<Interval>) =>
-      setRows(rows.map((r, i) => (i === index ? { ...r, ...change } : r))),
+    rows, error, existing, conflict, apply,
+    chooseTask: (index: number, id: string | null) => {
+      if (rows[index]?.taskId === id) return;
+      const task = data.tasks.find(item => item.id === id);
+      apply(index, { taskId: task?.id ?? null, category: task?.category, categoryId: task?.categoryId });
+    },
     split: (index: number) => {
       const row = rows[index]!;
       const mid = Math.round((row.from + row.to) / 2000) * 1000;

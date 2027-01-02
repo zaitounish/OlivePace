@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { desktopHost, type Shortcut } from "@/lib/desktop";
-import type { Data, Screen } from "../workspace/model";
-import { currentTime } from "../sync/clock-source";
-import { minute } from "./clock";
+import type { Data, Screen } from "@/features/workspace/model";
+import { currentTime } from "@/features/sync/clock-source";
+import { minute } from "@/features/focus/clock";
 import { beginHeld, timerCommand, windowSizes, type Begin, type Display, type TaskChoice, type TimerCommand, type TimerView } from "./companion-window";
 import { macHost } from "../../../host";
 import { restore } from "../../../shortcut";

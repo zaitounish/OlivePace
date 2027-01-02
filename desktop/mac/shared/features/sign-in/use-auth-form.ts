@@ -41,14 +41,14 @@ export function useAuthForm(locale: Locale) {
     try {
       const { auth } = browserClient();
       if (method === "google") {
-        const host = desktopHost()!;
-        const redirectTo = await host.callback(publicConfig()!.url);
+        const host = desktopHost();
+        const redirectTo = host ? await host.callback(publicConfig()!.url) : location.origin + "/auth/callback";
         const { data, error } = await auth.signInWithOAuth({
           provider: "google",
-          options: { redirectTo, skipBrowserRedirect: true },
+          options: { redirectTo, skipBrowserRedirect: !!host },
         });
         if (error) setProblem("google");
-        else {
+        else if (host) {
           const code = await host.authorize(data.url);
           const result = await auth.exchangeCodeForSession(code, data.flowId ? { flowId: data.flowId } : undefined);
           if (result.error || !result.data.session) setProblem("google");

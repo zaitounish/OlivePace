@@ -1,11 +1,12 @@
 import type { ReactNode, RefObject } from "react";
-import { Calendar, Clock, Flag, Hourglass, Link, Repeat, Tag, Target, X } from "lucide-react";
-import { weekFor } from "@/features/progress/progress";
+import { Calendar, Clock, Flag, Folder, Hourglass, Link, Repeat, Tag, Target, X } from "lucide-react";
+import { targetLimit, weekFor } from "@/features/progress/progress";
 import { localDay, nameOf } from "@/features/workspace/model";
 import { targetText } from "../parts/habit-count";
 import { dateText, dayText, minutesText, numerals, words } from "../text";
+import { Choice } from "./choice";
 import {
-  CategoryChoice, DateChoice, LengthChoice, PriorityChoice, RepeatChoice, spanText, SpanChoice, TargetChoice, TaskChoice,
+  CategoriesChoice, CategoryChoice, DateChoice, LengthChoice, PriorityChoice, RepeatChoice, spanText, SpanChoice, TargetChoice, TaskChoice,
   TasksChoice,
 } from "./choices";
 import { lastFree, nextFree } from "./entry";
@@ -165,15 +166,55 @@ export function DayChips({ days, locale, weekLocale, now, onChange }: {
   );
 }
 
+function HabitLinks({ entry, field }: Props) {
+  const { data, locale, values } = entry;
+  const t = words(locale);
+  const links = values.links ?? [];
+  const cats = values.categoryIds ?? [];
+  const text = (many: number, name: string) => many ? `${name} · ${numerals(many, locale)}` : name;
+  return (
+    <>
+      <Chip entry={entry} name="links" set={links.length > 0} label="">
+        <TasksChoice locale={locale} data={data} field={field} values={links} onChange={(ids) => entry.choose({ links: ids })}
+          button={<><Link className="i" />{text(links.length, t("Link tasks", "اربط مهام"))}</>} />
+      </Chip>
+      <Chip entry={entry} name="categoryIds" set={cats.length > 0} label="">
+        <CategoriesChoice locale={locale} data={data} field={field} values={cats} onChange={(ids) => entry.choose({ categoryIds: ids })}
+          button={<><Folder className="i" />{text(cats.length, t("Categories", "التصنيفات"))}</>} />
+      </Chip>
+    </>
+  );
+}
+
 function Days({ entry, field }: Props) {
-  const { values: { days, target }, data, locale, now } = entry;
+  const { values: { days, target, period, every }, data, locale, now } = entry;
+  const t = words(locale);
+  const rule = period ?? "week";
+  const everyDays = every ?? 14;
+  const limit = targetLimit(rule, days, everyDays);
+  const names = { week: t("Weekly", "أسبوعي"), month: t("Monthly", "شهري"), custom: t("Custom", "مخصص") };
   return (
     <>
       <DayChips days={days} locale={locale} weekLocale={data.weekLocale ?? locale} now={now} onChange={(next) => entry.choose({ days: next })} />
-      <Chip entry={entry} name="target" set label="">
-        <TargetChoice locale={locale} field={field} value={target} onChange={(next) => entry.choose({ target: next })}
-          button={<><Target className="i" />{targetText(target, {}, locale)}</>} />
+      <Chip entry={entry} name="period" set={rule !== "week"} label={t("Repeat", "التكرار")}>
+        <Choice locale={locale} field={field} label={t("Repeat", "التكرار")} value={rule}
+          groups={[{ options: (["week", "month", "custom"] as const).map((value) => ({ value, label: names[value] })) }]}
+          onChange={(next) => entry.choose({ period: next, every: next === "custom" ? everyDays : undefined })}
+          button={<><Repeat className="i" />{rule === "custom" ? numerals(t(`Every ${everyDays}d`, `كل ${everyDays} يوم`), locale) : names[rule]}</>} />
       </Chip>
+      {rule === "custom" ? (
+        <input type="number" min={1} max={3650} inputMode="numeric" className="chip num chip-every"
+          aria-label={t("Every (days)", "كل كام يوم")} value={everyDays || ""}
+          onChange={(event) => {
+            const raw = Math.trunc(Number(event.target.value));
+            entry.choose({ every: Number.isFinite(raw) ? Math.min(3650, Math.max(1, raw)) : 1 });
+          }} />
+      ) : null}
+      <Chip entry={entry} name="target" set label="">
+        <TargetChoice locale={locale} field={field} rule={{ period: rule, every: everyDays }} limit={limit || 1} value={target} onChange={(next) => entry.choose({ target: next })}
+          button={<><Target className="i" />{targetText(target, { period: rule, every: everyDays }, locale)}</>} />
+      </Chip>
+      <HabitLinks entry={entry} field={field} />
     </>
   );
 }
@@ -183,6 +224,7 @@ function GoalLinks({ entry, field, milestones }: Props & { milestones: () => voi
   const t = words(locale);
   const count = overrides.milestones?.length ?? 0;
   const links = overrides.links ?? [];
+  const cats = overrides.categoryIds ?? [];
   const text = (many: number, name: string) => many ? `${name} · ${numerals(many, locale)}` : name;
   return (
     <>
@@ -192,6 +234,10 @@ function GoalLinks({ entry, field, milestones }: Props & { milestones: () => voi
       <Chip entry={entry} name="links" set={links.length > 0} label="">
         <TasksChoice locale={locale} data={data} field={field} values={links} onChange={(ids) => entry.choose({ links: ids })}
           button={<><Link className="i" />{text(links.length, t("Link tasks", "اربط مهام"))}</>} />
+      </Chip>
+      <Chip entry={entry} name="categoryIds" set={cats.length > 0} label="">
+        <CategoriesChoice locale={locale} data={data} field={field} values={cats} onChange={(ids) => entry.choose({ categoryIds: ids })}
+          button={<><Folder className="i" />{text(cats.length, t("Categories", "التصنيفات"))}</>} />
       </Chip>
     </>
   );

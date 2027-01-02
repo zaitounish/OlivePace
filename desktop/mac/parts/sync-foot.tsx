@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { TriangleAlert } from "lucide-react";
-import type { SyncInfo } from "@/features/sync/account";
+import type { SyncInfo } from "../shared/features/sync/account";
 import type { Translate } from "@/features/workspace/model";
 import { canRetry, railSync } from "../rail-sync";
 
@@ -34,8 +34,8 @@ export function SyncFoot({ sync, t, tell }: { sync: SyncInfo; t: Translate; tell
           const box = button.current.getBoundingClientRect();
           const { style } = event.currentTarget;
           style.bottom = `${innerHeight - box.top + 6}px`;
-          if (document.dir === "rtl") style.right = `${innerWidth - box.right}px`;
-          else style.left = `${box.left}px`;
+          const left = document.dir === "rtl" ? box.right - 264 : box.left;
+          style.left = Math.max(6, Math.min(left, innerWidth - 270)) + "px";
         }}
         onToggle={(event) => setOpen(event.newState === "open")}>
         <p>{sync.message}</p>

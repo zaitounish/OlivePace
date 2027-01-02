@@ -1,9 +1,11 @@
 import { useEffect, useEffectEvent, useRef } from "react";
-import { floatingChannel, type CompanionMessage } from "@/features/focus/native-timer";
+import { floatingChannel, type CompanionMessage } from "./shared/features/focus/native-timer";
 import { forToday } from "@/features/planning/planning";
 import { currentTime } from "@/features/sync/clock-source";
 import { localDay, nameOf, type Data } from "@/features/workspace/model";
+import { desktopHost, desktopOptions } from "@/lib/desktop";
 import type { Locale } from "@/lib/preferences";
+import { macHost } from "./host";
 import { panelDay, checkDay } from "./panels/day";
 import { markDraft } from "./sheets/open";
 import type { MacScreen } from "./shell";
@@ -38,7 +40,7 @@ export function usePanelHost(screen: MacScreen) {
   // Nothing is sent before a panel was opened for the first time.
   const today = useEffectEvent(() => {
     if (asked.current) post({
-      type: "today", scene: liveLook(data, now).scene, day: panelDay(data, now, locale, retained.current), draft: draft.current, tasks: panelTasks(data, now, locale), selected: data.selected, shortcut: options().toggle,
+      type: "today", scene: liveLook(data, now).scene, day: panelDay(data, now, locale, retained.current), draft: draft.current, tasks: panelTasks(data, now, locale), selected: data.selected, shortcut: macHost() ? options().toggle : desktopOptions().toggle,
       record: { tasks: data.tasks.filter((task) => !task.archived), categories: data.categories, weekLocale: data.weekLocale },
     });
   });
@@ -70,7 +72,7 @@ export function usePanelHost(screen: MacScreen) {
     post({ type: "added", id: message.id, saved: true, message: text });
   });
   useEffect(() => {
-    if (!window.BroadcastChannel) return;
+    if (!(macHost() || desktopHost()) || !window.BroadcastChannel) return;
     const port = new BroadcastChannel(floatingChannel);
     channel.current = port;
     port.onmessage = ({ data }: MessageEvent<CompanionMessage>) => receive(data);

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { Leaf, Plus, TriangleAlert } from "lucide-react";
-import type { TimerCommand, TaskChoice, TimerView } from "@/features/focus/companion-window";
-import type { CompanionMessage } from "@/features/focus/native-timer";
+import { Leaf, PictureInPicture2, Plus, TriangleAlert } from "lucide-react";
+import type { TimerCommand, TaskChoice, TimerView } from "./shared/features/focus/companion-window";
+import type { CompanionMessage } from "./shared/features/focus/native-timer";
 import { emptyData } from "@/features/workspace/model";
 import type { Locale } from "@/lib/preferences";
 import { Calm, Head } from "./panels/calm";
@@ -11,7 +11,9 @@ import { Mini } from "./panels/mini";
 import { MyDay } from "./panels/my-day";
 import { Keep } from "./panels/controls";
 import type { DayCheck } from "./panels/day";
+import { macHost } from "./host";
 import type { PanelStyle } from "./host";
+import { desktopShortcutText } from "./keys";
 import { Recognised } from "./smart/chips";
 import { Line } from "./smart/line";
 import { problemText, useEntry, type Draft } from "./smart/use-entry";
@@ -69,7 +71,7 @@ function AddField({ record, initial, remember, now, locale, send, waiting }: {
   );
 }
 
-export function Panel({ style = "day", showAdd, check, openToday, view, today, added, signedOut, failed, waiting, locale, act, add, remember, open }: {
+export function Panel({ style = "day", showAdd, check, openToday, view, today, added, signedOut, failed, waiting, locale, act, add, remember, open, onFloat }: {
   style?: PanelStyle;
   showAdd?: boolean;
   check?: (value: DayCheck) => void;
@@ -87,6 +89,7 @@ export function Panel({ style = "day", showAdd, check, openToday, view, today, a
   add: (value: Add) => Promise<boolean> | void;
   remember?: (draft: Draft) => void;
   open: () => void;
+  onFloat?: () => void;
 }) {
   const t = words(locale);
   const main = t("Open OlivePace", "افتح أوليف بيس");
@@ -99,18 +102,25 @@ export function Panel({ style = "day", showAdd, check, openToday, view, today, a
       {problem}
     </main>
   );
-  const keys = today?.shortcut ? shortcutText(today.shortcut) : "";
+  const isMac = !!macHost() || (typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent));
+  const keys = today?.shortcut ? (isMac ? shortcutText : desktopShortcutText)(today.shortcut) : "";
   const part = { view, today, act };
   const compact = style === "mini" || style === "dial";
+  const popOut = onFloat ? (
+    <button type="button" className="ib panel-float" title={t("Pop out floating timer", "افتح المؤقت العايم")} aria-label={t("Pop out floating timer", "افتح المؤقت العايم")} onClick={onFloat}>
+      <PictureInPicture2 className="i" />
+    </button>
+  ) : null;
   const footer = <>
       {problem}
       {today && (!compact || showAdd || today.draft?.text) ? <AddField key={locale} initial={today.draft} remember={remember} record={today.record} now={view.at} locale={locale} send={add} waiting={waiting} /> : null}
       <div className="cap added" role="status" dir="auto">{added}</div>
-      {style !== "mini" && <div className="row cap end">
+      {style !== "mini" ? <div className="row cap end">
         <button type="button" onClick={open}>{main}</button>
         <span className="sp" />
+        {popOut}
         {keys ? <kbd dir="ltr" title={t("Start, pause or resume", "ابدأ أو وقّف أو كمّل")}>{keys}</kbd> : null}
-      </div>}
+      </div> : popOut ? <div className="row cap end mini-end"><span className="sp" />{popOut}</div> : null}
     </>;
   return <main className="pn" data-style={style}>
     {style === "calm" && <Calm {...part}/>}

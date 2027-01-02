@@ -30,6 +30,10 @@ struct Options {
     toggle: String,
     focus: String,
     floating: String,
+    #[serde(default)]
+    add: String,
+    #[serde(default, rename = "panelStyle")]
+    _panel_style: Option<String>,
 }
 
 #[derive(Default)]
@@ -149,8 +153,10 @@ fn apply_tray(app: &AppHandle, visible: bool, arabic: bool) -> tauri::Result<()>
 fn valid_key(key: &str) -> bool {
     key.is_empty()
         || key.rsplit_once('+').is_some_and(|(modifiers, letter)| {
-            matches!(modifiers, "Control+Alt" | "Control+Shift" | "Alt+Shift")
-                && letter.len() == 1
+            matches!(
+                modifiers,
+                "Control+Alt" | "Control+Shift" | "Alt+Shift" | "Control+Alt+Shift"
+            ) && letter.len() == 1
                 && (letter.as_bytes()[0].is_ascii_uppercase()
                     || letter.as_bytes()[0].is_ascii_digit())
         })
@@ -165,6 +171,7 @@ fn bind(app: &AppHandle, options: &Options) -> HostResult<()> {
         ("toggle", &options.toggle),
         ("focus", &options.focus),
         ("floating", &options.floating),
+        ("add", &options.add),
     ] {
         if key.is_empty() {
             continue;
@@ -177,7 +184,7 @@ fn bind(app: &AppHandle, options: &Options) -> HostResult<()> {
                 if event.state != ShortcutState::Pressed {
                     return;
                 }
-                if name == "focus" {
+                if name == "focus" || name == "add" {
                     restore(app);
                 }
                 let _ = app.emit_to("main", "shortcut", name);
@@ -228,9 +235,9 @@ async fn configure(
 async fn open_timer(window: WebviewWindow, display: String, resize_only: bool) -> HostResult<()> {
     dashboard(&window)?;
     let (width, height) = match display.as_str() {
-        "minimal" => (220., 108.),
-        "compact" => (284., 174.),
-        "expanded" => (330., 242.),
+        "minimal" => (190., 60.),
+        "compact" => (284., 92.),
+        "expanded" => (330., 192.),
         _ => return Err("Invalid display"),
     };
     let app = window.app_handle();
@@ -248,7 +255,7 @@ async fn open_timer(window: WebviewWindow, display: String, resize_only: bool) -
         WebviewWindowBuilder::new(app, "timer", WebviewUrl::App("floating.html".into()))
             .title("OlivePace")
             .inner_size(width, height)
-            .min_inner_size(200., 90.)
+            .min_inner_size(190., 60.)
             .always_on_top(true)
             .resizable(true)
             .devtools(false)
@@ -328,7 +335,7 @@ fn main() {
         .setup(|app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("OlivePace")
-                .inner_size(1180., 800.)
+                .inner_size(1180., 760.)
                 .min_inner_size(360., 520.)
                 .devtools(false)
                 .disable_drag_drop_handler()

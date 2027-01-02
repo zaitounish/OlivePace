@@ -3,7 +3,7 @@ import { dataSchema } from "@/features/data/schema";
 import { archiveCategory } from "@/features/planning/categories";
 import { localDay, type Data } from "@/features/workspace/model";
 import { fixture, FIXTURE_NOW as now } from "../design/fixture";
-import { cleanLines, manyPatch, nextFree, resolve, toPatch, type Overrides } from "./entry";
+import { cleanLines, manyPatch, nextFree, resolve, toPatch, toSheet, type Overrides } from "./entry";
 import { parse, type Field, type Kind } from "./parse";
 
 beforeAll(() => { process.env.TZ = "Africa/Cairo"; });
@@ -88,6 +88,30 @@ describe("ideas", () => {
 });
 
 describe("habits", () => {
+  it.each([
+    { period: "month", target: 25 },
+    { period: "custom", every: 14, target: 12 },
+  ] as const)("keeps $period settings and categories in both save paths", schedule => {
+    const choice = { ...schedule, categoryIds: [data.categories![0]!.id], links: ["draft"] };
+    const next = add("habit", "Practice", choice);
+    const habit = next.habits.at(-1)!;
+    expect(habit).toMatchObject({ ...schedule, categoryIds: choice.categoryIds });
+    expect(next.tasks.find(task => task.id === "draft")?.habits).toContain(habit.id);
+    expect(toSheet("habit", read("habit", "Practice"), choice, data, now))
+      .toMatchObject({ kind: "habit", links: choice.links, item: { ...schedule, categoryIds: choice.categoryIds } });
+  });
+  it("clamps an edited schedule and drops the custom interval outside custom mode", () => {
+    const choice: Overrides = { period: "month", every: 14, days: [1], target: 20 };
+    const values = resolve("habit", read("habit", "Read"), choice, data, now);
+    expect(values.target).toBe(5);
+    expect(values.every).toBeUndefined();
+    expect(add("habit", "Read", { period: "custom", every: 2, target: 7 }).habits.at(-1)?.target).toBe(2);
+  });
+  it.each([undefined, 0, 1.5, 3651])("refuses a custom interval of %s", every => {
+    const choice: Overrides = { period: "custom", every };
+    expect(problem("habit", "Read", choice)).toEqual({ error: "days" });
+    expect(toSheet("habit", read("habit", "Read"), choice, data, now)).toEqual({ error: "days" });
+  });
   it("adds days and target", () => {
     expect(add("habit", "Stretch mon, wed and fri").habits.at(-1)).toMatchObject({
       title: "Stretch", days: [1, 3, 5], target: 3, since: "2026-12-31", checks: [], rest: [],
@@ -108,6 +132,12 @@ describe("habits", () => {
 });
 
 describe("goals", () => {
+  it("carries categories to the goal and the full sheet", () => {
+    const choice = { categoryIds: [data.categories![1]!.id], links: ["draft"] };
+    expect(add("goal", "Launch", choice).goals.at(-1)?.categoryIds).toEqual(choice.categoryIds);
+    expect(toSheet("goal", read("goal", "Launch"), choice, data, now))
+      .toMatchObject({ kind: "goal", links: choice.links, item: { categoryIds: choice.categoryIds } });
+  });
   it("adds a target date, milestones and linked tasks", () => {
     const next = add("goal", "Publish site by 21 jan", { milestones: ["Draft", " ", "Launch"], links: ["draft"] });
     const goal = next.goals.at(-1)!;

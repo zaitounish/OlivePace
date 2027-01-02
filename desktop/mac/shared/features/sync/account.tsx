@@ -5,13 +5,14 @@ import { browserClient } from "@/lib/supabase/browser";
 import { desktopHost, navigate } from "@/lib/desktop";
 import { localPreferences } from "@/lib/appearance";
 import type { Locale, Preferences } from "@/lib/preferences";
-import type { Workspace } from "../workspace/workspace";
-import { encodeBackup } from "../data/backup";
-import type { Data, Translate } from "../workspace/model";
-import { AccountSync, type Status, type View } from "./controller";
-import { cachedAccount, forgetAccount, loadCache } from "./cache";
+import type { Workspace } from "@/features/workspace/workspace";
+import { encodeBackup } from "@/features/data/backup";
+import type { Data, Translate } from "@/features/workspace/model";
+import { AccountSync, type Status, type View } from "@/features/sync/controller";
+import { cachedAccount, forgetAccount, loadCache } from "@/features/sync/cache";
 import { canReplaceWorkspace } from "@/lib/update-safety";
-import { bindUpdateGuard } from "./web-updates";
+import { bindUpdateGuard } from "@/features/sync/web-updates";
+import { hasUnfinishedInput } from "../../../sheets/open";
 import { exportFile } from "../../../export";
 
 export type SyncInfo = { status: Status; pending: boolean; message: string; retry: () => void; settled?: () => Promise<boolean>; draft?: (tell: (text: string) => void) => void };
@@ -35,7 +36,7 @@ export function Account({ owner, email, preferences, views }: { owner?: string; 
   const sync = useRef<AccountSync | null>(null);
   const uid = useRef(owner);
   useEffect(() => {
-    const idle = () => canReplaceWorkspace(view, busy || !!confirm) && !!sync.current?.canUpdate();
+    const idle = () => canReplaceWorkspace(view, busy || !!confirm || hasUnfinishedInput()) && !!sync.current?.canUpdate();
     const desktop = desktopHost();
     if (desktop) return desktop.onQuit(async () => {
       await sync.current?.flush();
@@ -102,8 +103,8 @@ export function Account({ owner, email, preferences, views }: { owner?: string; 
       ? t("Offline. Changes are waiting to sync.", "من غير إنترنت. مستنيين نزامن التغييرات.")
       : t("Offline", "من غير إنترنت"),
     storage: t(
-      "Couldn’t save on this Mac. Keep OlivePace open or export a backup.",
-      "ماقدرناش نحفظ على الماك ده. سيب أوليف بيس مفتوح أو صدّر نسخة احتياطية.",
+      "Couldn’t save on this device. Keep OlivePace open or export a backup.",
+      "ماقدرناش نحفظ على الجهاز ده. سيب أوليف بيس مفتوح أو صدّر نسخة احتياطية.",
     ),
     expired: t("Sign in again to reconnect.", "سجّل دخولك تاني عشان نرجع الاتصال."),
     error: t("Couldn’t sync.", "المزامنة ما تمّتش."),
@@ -139,8 +140,8 @@ export function Account({ owner, email, preferences, views }: { owner?: string; 
   if (clearFailure)
     return <NoticeView locale={locale} sync={{
       status: "storage", pending: false,
-      message: t("Your account is closed on this Mac, but its data couldn’t be cleared here. Try again before sharing the Mac.",
-        "حسابك اتقفل على الماك ده، بس ماقدرناش نمسح بياناته من هنا. جرّب تاني قبل ما تدي الماك لحد."),
+      message: t("Your account is closed on this device, but its data couldn’t be cleared here. Try again before sharing the device.",
+        "حسابك اتقفل على الجهاز ده، بس ماقدرناش نمسح بياناته من هنا. جرّب تاني قبل ما تدي الجهاز لحد."),
       retry: () => { if (uid.current) void forgetAccount(uid.current).then(() => navigate("/sign-in"), () => undefined); },
     }} />;
   if (!view.data || view.status === "expired") return <NoticeView sync={info} locale={locale} />;

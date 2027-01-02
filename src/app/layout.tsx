@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 import { defaultPalette, directionFor } from "@/lib/preferences";
 import { requestPreferences } from "@/lib/request-preferences";
 import { OfflineSupport } from "@/features/sync/register";
-import "./globals.css";
+import "./palettes.css";
+import "../../desktop/mac/styles/base.css";
+import "../../desktop/mac/styles/smart.css";
+import "../../desktop/mac/styles/app.css";
+import "../../desktop/mac/styles/scenes.css";
+import "./portable.css";
 
 export const metadata = {
   applicationName: "OlivePace",

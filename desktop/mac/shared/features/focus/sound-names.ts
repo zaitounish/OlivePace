@@ -1,4 +1,4 @@
-import type { Sound } from "./sounds";
+import type { Sound } from "@/features/focus/sounds";
 
 export const soundNames: Record<Sound, [string, string]> = {
   zen: ["Zen Bell", "جرس هادي"],

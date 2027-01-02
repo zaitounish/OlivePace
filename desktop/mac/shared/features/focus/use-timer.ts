@@ -1,9 +1,9 @@
-import { currentTime } from "../sync/clock-source";
+import { currentTime } from "@/features/sync/clock-source";
 import { useState } from "react";
-import { tasksByCategory } from "../planning/categories";
-import { nameOf, type Screen } from "../workspace/model";
-import { changeTarget, digits, minute, pauseClock, readClock, resumeClock } from "./clock";
-import { extend, finishFocus, overtime, startFocus, takeSuggestion } from "./actions";
+import { tasksByCategory } from "@/features/planning/categories";
+import { nameOf, type Screen } from "@/features/workspace/model";
+import { changeTarget, digits, minute, pauseClock, readClock, resumeClock } from "@/features/focus/clock";
+import { extend, finishFocus, overtime, startFocus, takeSuggestion } from "@/features/focus/actions";
 
 export function useTimer(screen: Screen) {
   const { data, update, now, t, locale } = screen;

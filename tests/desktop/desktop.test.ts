@@ -80,6 +80,10 @@ it("accepts the installed SDK's PKCE request without contacting Google or Supaba
 it("keeps desktop hooks optional, validates accelerators and prevents duplicate bindings", () => {
   expect(validDesktop(initialDesktop)).toBe(true);
   expect(validDesktop({ ...initialDesktop, floating: "Control+Alt+T" })).toBe(true);
+  expect(validDesktop({ ...initialDesktop, add: "Control+Alt+Shift+N" })).toBe(true);
+  expect(validDesktop({ ...initialDesktop, panelStyle: "scenery" })).toBe(true);
+  expect(validDesktop({ ...initialDesktop, panelStyle: "unknown" as never })).toBe(false);
   expect(validDesktop({ ...initialDesktop, focus: "Alt+F4" })).toBe(false);
   expect(validDesktop({ ...initialDesktop, focus: "Alt+Shift+P", toggle: "Alt+Shift+P" })).toBe(false);
+  expect(validDesktop({ ...initialDesktop, add: "Control+Alt+Shift+P", toggle: "Control+Alt+Shift+P" })).toBe(false);
 });

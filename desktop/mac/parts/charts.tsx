@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Metric } from "@/features/reports/breakdown";
 import { sortRows, type Direction } from "@/features/reports/breakdown";
 import type { Bucket } from "@/features/reports/metrics";
-import { columnNames, metricLabel, percent, type ChartRow, type Column } from "@/features/reports/report-words";
+import { columnNames, metricLabel, percent, type ChartRow, type Column } from "../shared/features/reports/report-words";
 import { weekFor } from "@/features/progress/progress";
 import { localDay, shiftDay } from "@/features/workspace/model";
 import type { Locale } from "@/lib/preferences";

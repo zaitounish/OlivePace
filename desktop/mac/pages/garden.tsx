@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { Check, Coins, Flame, Hourglass, Leaf, Lock, Trophy, X } from "lucide-react";
-import { badgesFor, companionText, Plant, potColor, stageName } from "@/features/garden/garden";
+import { badgesFor, companionText, Plant, potColor, stageName } from "../shared/features/garden/garden";
 import { companionMood, items, purchase, rewardRules, rewardsFor } from "@/features/garden/rewards";
 import { localDay, minutesOn } from "@/features/workspace/model";
 import { Dial } from "../parts/dial";

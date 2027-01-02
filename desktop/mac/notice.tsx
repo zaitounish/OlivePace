@@ -1,7 +1,8 @@
 import type { ComponentProps } from "react";
-import type { AccountViews } from "@/features/sync/account";
+import type { AccountViews } from "./shared/features/sync/account";
 import { canRetry, railSync } from "./rail-sync";
-import { Entry, SignIn } from "./sign-in";
+import { Entry } from "./entry";
+import { SignIn } from "./sign-in";
 
 // Stands in while there is no workspace: it is opening, could not be read, or needs a sign-in.
 export function Notice({ sync, locale }: ComponentProps<AccountViews["Notice"]>) {

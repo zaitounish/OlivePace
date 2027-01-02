@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type DragEvent, typ
 import { Check, ChevronDown, ChevronRight, ChevronLeft, Ellipsis, Flag, Inbox, ListFilter, PanelRight, Play, Plus, Repeat, Search, X } from "lucide-react";
 import { startFocus } from "@/features/focus/actions";
 import { assignCategory, taskState, toggleDone } from "@/features/planning/categories";
-import { useTaskBoard, type Board, type Group } from "@/features/planning/use-task-board";
+import { useTaskBoard, type Board, type Group } from "../shared/features/planning/use-task-board";
 import { currentTime } from "@/features/sync/clock-source";
 import { localDay, nameOf, shiftDay, type Task } from "@/features/workspace/model";
 import type { Locale } from "@/lib/preferences";

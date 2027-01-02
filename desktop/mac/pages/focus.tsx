@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Image, ListPlus, PanelRight, PictureInPicture2, Play, Plus, SlidersHorizontal, X } from "lucide-react";
 import { startFocus } from "@/features/focus/actions";
 import { digits, minute, totalTime } from "@/features/focus/clock";
-import { useTimer } from "@/features/focus/use-timer";
-import { Companion } from "@/features/garden/garden";
+import { useTimer } from "../shared/features/focus/use-timer";
+import { Companion } from "../shared/features/garden/garden";
 import { toggleDone } from "@/features/planning/categories";
 import { currentTime } from "@/features/sync/clock-source";
 import { localDay, nameOf, type Entry, type Task } from "@/features/workspace/model";
@@ -24,12 +24,13 @@ import { useFocusScene } from "../scenes/use-scene";
 import { clockText, dayText, minutesText, numerals } from "../text";
 import { listKeys, TimerButtons, TimerExtras, useCreateTask, useTimerMenu } from "./today";
 
-const slim = window.matchMedia("(max-width:1079px)");
+const slim = typeof window === "undefined" ? null : window.matchMedia("(max-width:1079px)");
 export function useSlim() {
   return useSyncExternalStore((change) => {
+    if (!slim) return () => {};
     slim.addEventListener("change", change);
     return () => slim.removeEventListener("change", change);
-  }, () => slim.matches);
+  }, () => !!slim?.matches, () => false);
 }
 
 function Center({ screen, preferences }: { screen: MacScreen; preferences: () => void }) {

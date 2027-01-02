@@ -1,5 +1,5 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import { useProfileDraft } from "@/features/focus/use-profile-draft";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useProfileDraft } from "../shared/features/focus/use-profile-draft";
 import { currentTime } from "@/features/sync/clock-source";
 import type { Profile, Screen } from "@/features/workspace/model";
 import { FormRow } from "../parts/form-row";
@@ -8,7 +8,7 @@ import { Switch } from "../parts/switch";
 import { SceneChoice } from "../scenes/choice";
 import { keepProfileLook, keepSessionLook, liveLook, profileLook, syncedFor, type Look, type SceneId } from "../scenes/scenes";
 import { useTryScene } from "../scenes/use-scene";
-import { AmbientChoice, LengthChoice, ProfileChoice, RoundsChoice } from "../smart/choices";
+import { ActivityChoice, AmbientChoice, LengthChoice, ProfileChoice, RoundsChoice } from "../smart/choices";
 import { Sheet } from "./sheet";
 
 type Fields = Pick<Profile, "duration" | "short" | "long" | "rounds" | "activity" | "autoFocus" | "autoBreak">;
@@ -34,7 +34,6 @@ export function ProfileSheet({ screen, close, previewFailed }: { screen: Screen;
   const [typed, setTyped] = useState<Partial<Fields>>({});
   const [picked, setPicked] = useState<Look | null>(null);
   const [preview, setPreview] = useState<SceneId | null>(null);
-  const names = useId();
   const read = <K extends keyof Fields>(key: K): Fields[K] => typed[key]
     ?? (key === "duration" && current && duration && choice === initial.id ? duration as Fields[K] : draft[key]);
   const write = (change: Partial<Fields>) => setTyped({ ...typed, ...change });
@@ -44,7 +43,7 @@ export function ProfileSheet({ screen, close, previewFailed }: { screen: Screen;
   };
   const mode = current && data.clock ? data.clock.mode : draft.mode;
   const named = choice !== "default" && !current;
-  const activities = [...new Set([data.defaults ?? data.profile, ...data.profiles, ...data.history].map((item) => item.activity))].filter(Boolean);
+  const activities = [...new Set([data.defaults ?? data.profile, ...data.profiles, ...data.history].map((item) => item.activity))].filter((name): name is string => !!name);
   const lengths = [["duration", t("Focus", "تركيز")], ["short", t("Short break", "راحة قصيرة")], ["long", t("Long break", "راحة طويلة")]] as const;
   const pick = (id: string, title = "") => {
     choose(id);
@@ -96,8 +95,7 @@ export function ProfileSheet({ screen, close, previewFailed }: { screen: Screen;
           </FormRow>
         ) : null}
         <FormRow label={activity}>
-          <input className="pu text" maxLength={60} dir="auto" list={names} aria-label={activity} value={fields.activity} onChange={(event) => write({ activity: event.target.value })} />
-          <datalist id={names}>{activities.map((name) => <option key={name} value={name} />)}</datalist>
+          <ActivityChoice locale={locale} align="end" label={activity} activities={activities} value={fields.activity} onChange={(next) => write({ activity: next })} />
         </FormRow>
         <FormRow label={t("Mode", "الطريقة")}>
           <Segmented label={t("Mode", "الطريقة")} value={mode} options={([

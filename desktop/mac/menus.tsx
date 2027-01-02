@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { activeCategories, archiveCategory, duplicateTask, moveCategory, moveTasks, reorderTasks, taskChanges, taskState, toggleDone } from "@/features/planning/categories";
+import { forToday, pinForToday } from "@/features/planning/planning";
 import { startFocus } from "@/features/focus/actions";
 import type { Interval } from "@/features/focus/clock";
 import { currentTime } from "@/features/sync/clock-source";
 import { habitDone, localDay, nameOf, type Block, type Category, type Data, type Entry, type Habit, type Task } from "@/features/workspace/model";
+import { desktopHost } from "@/lib/desktop";
+import { popup } from "./popup";
 import { macHost } from "./host";
 import { Confirm } from "./sheets/confirm";
 import type { MacScreen } from "./shell";
@@ -15,15 +18,16 @@ export const line: Item = { id: "", label: "", separator: true };
 export function useNativeMenu(screen: MacScreen) {
   const latest = useRef(screen);
   useEffect(() => { latest.current = screen; });
-  const ask = async (items: Item[]) => {
-    const host = macHost();
-    if (!host) return null;
-    return host.popup(items.map((item) => ({ ...item, label: item.label.slice(0, 120) }))).catch(() => null);
+  const ask = async (items: Item[], point?: { x: number; y: number }) => {
+    const clean = items.map((item) => ({ ...item, label: item.label.slice(0, 120) }));
+    const native = macHost()?.popup ?? desktopHost()?.popup;
+    if (!native) return popup(items, point);
+    return native(clean).catch(() => null);
   };
   const open = (event: MouseEvent, items: Item[], pick: (id: string, now: MacScreen) => void) => {
     event.preventDefault();
     event.stopPropagation();
-    void ask(items).then((id) => { if (id) pick(id, latest.current); });
+    void ask(items, event.detail || event.clientX ? { x: event.clientX, y: event.clientY } : undefined).then((id) => { if (id) pick(id, latest.current); });
   };
   return { open, ask, latest };
 }
@@ -58,9 +62,13 @@ export function useTaskMenu(screen: MacScreen) {
   const show = (event: MouseEvent, task: Task, rows: Task[]) => {
     const { data } = screen;
     const at = rows.indexOf(task);
+    const today = localDay(screen.now);
+    const pinned = task.pinnedOn === today;
     const live = data.clock?.phase === "focus" && data.clock.taskId === task.id;
     open(event, [
       { id: "focus", label: t("Start focus", "ابدأ التركيز"), enabled: !task.done && !live },
+      { id: "pin", label: pinned ? t("Unpin from Today", "شيل التثبيت من النهارده") : t("Pin to Today", "ثبّت في النهارده"),
+        enabled: pinned || (!task.done && !forToday(task, today)) },
       { id: "queue", label: t("In focus queue", "في طابور التركيز"), checked: !!task.queued, enabled: !task.done },
       { id: "done", label: t("Done", "خلصت"), checked: task.done },
       line,
@@ -78,6 +86,9 @@ export function useTaskMenu(screen: MacScreen) {
       const now = currentTime();
       if (id === "focus") change(task.id, (data) => startFocus(data, task.id, now));
       if (id === "edit") edit(task.id);
+      if (id === "pin") change(task.id, (data, latest) =>
+        localDay(now) !== today || (latest.pinnedOn === today) !== pinned ? {} :
+          { tasks: pinForToday(data.tasks, [task.id], pinned ? null : today) });
       if (id === "queue") change(task.id, (data) => ({ tasks: data.tasks.map((item) => item.id === task.id ? { ...item, queued: !item.queued } : item) }));
       if (id === "done") change(task.id, (data) => toggleDone(data, task.id, localDay(now)));
       if (id === "copy") change(task.id, (data, original) => taskChanges(data, [duplicateTask(original), ...data.tasks], now),

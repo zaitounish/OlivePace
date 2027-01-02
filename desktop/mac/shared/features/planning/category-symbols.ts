@@ -1,7 +1,7 @@
 import {
   BookOpen, BriefcaseBusiness, CodeXml, Coffee, Folder, Heart, House, Leaf, Palette, Star, type LucideIcon,
 } from "lucide-react";
-import type { Category, Translate } from "../workspace/model";
+import type { Category, Translate } from "@/features/workspace/model";
 
 export const symbols: Record<Category["icon"], [LucideIcon, string, string]> = {
   folder: [Folder, "Folder", "مجلد"],

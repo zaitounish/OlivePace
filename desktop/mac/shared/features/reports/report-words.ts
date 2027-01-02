@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/preferences";
-import type { Translate } from "../workspace/model";
-import type { BreakdownRow, Metric, NumericColumn } from "./breakdown";
+import type { Translate } from "@/features/workspace/model";
+import type { BreakdownRow, Metric, NumericColumn } from "@/features/reports/breakdown";
 
 export type ChartRow = BreakdownRow & { name: string; color: string };
 export type Column = NumericColumn | "name";

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import type { Data, Screen } from "./model";
-import { equivalent } from "./changes";
-import { decodeBackup, restorableItems } from "../data/backup";
+import type { Data, Screen } from "@/features/workspace/model";
+import { equivalent } from "@/features/workspace/changes";
+import { decodeBackup, restorableItems } from "@/features/data/backup";
 
 export function useRestore({ data }: Screen, replace: (record: Data) => void) {
   const [preview, setPreview] = useState<{ file: Data; before: Data } | null>(null);

@@ -17,7 +17,7 @@ export async function serverClient(writable = false) {
   });
 }
 
-export async function verifiedUser() {
+export async function verifiedAccount() {
   const client = await serverClient();
   if (!client) return null;
   try {
@@ -25,8 +25,12 @@ export async function verifiedUser() {
       data: { user },
       error,
     } = await client.auth.getUser();
-    return !error && user?.email_confirmed_at ? user.id : null;
+    return !error && user?.email_confirmed_at ? { id: user.id, email: user.email } : null;
   } catch {
     return null;
   }
+}
+
+export async function verifiedUser() {
+  return (await verifiedAccount())?.id ?? null;
 }

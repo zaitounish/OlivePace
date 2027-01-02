@@ -12,6 +12,7 @@ export function DesktopSettings({ screen }: { screen: Screen }) {
     toggle: t("Start, pause or resume", "ابدأ أو وقّف مؤقتًا أو كمّل"),
     focus: t("Show Focus", "افتح التركيز"),
     floating: t("Show floating timer", "افتح المؤقت العايم"),
+    add: t("Add from anywhere", "ضيف من أي مكان"),
     tray: t("Minimize to tray", "صغّر التطبيق جنب الساعة"),
     startup: t("Launch at login", "شغّل مع بداية النظام"),
   };

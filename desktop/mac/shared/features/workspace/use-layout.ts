@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { reorder } from "../planning/planning";
-import { equivalent } from "./changes";
-import { defaultLayout } from "./layout";
-import type { Screen, Widget } from "./model";
+import { reorder } from "@/features/planning/planning";
+import { equivalent } from "@/features/workspace/changes";
+import { defaultLayout } from "@/features/workspace/layout";
+import type { Screen, Widget } from "@/features/workspace/model";
 
 export type Size = "phone" | "desktop";
 

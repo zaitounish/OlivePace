@@ -97,6 +97,10 @@ function Milestones({ entry }: { entry: EntryState }) {
   const save = (milestones: string[]) => entry.choose({ milestones });
   return (
     <div className="many">
+      <p className="cap adder-milestone-explain">
+        {t("A milestone is a checkpoint you mark complete, like finishing a first draft.",
+          "المرحلة خطوة بتعلّم عليها لما تخلصها، زي إنك تكتب أول مسودة.")}
+      </p>
       {items.map((item, index) => (
         <div key={index} className="li">
           <span className="ck" />

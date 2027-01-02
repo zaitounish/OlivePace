@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from "react";
-import type { AccountViews } from "@/features/sync/account";
+import type { AccountViews } from "../shared/features/sync/account";
 import { Sheet } from "./sheet";
 
 const word = "OlivePace";
@@ -33,8 +33,8 @@ export function Exit({ t, kind, pending, sharedDraft, busy, failure, confirm, cl
         ) : (
           <p className="sub">
             {pending || sharedDraft
-              ? t("Unsent edits on this Mac will be lost. Sign out anyway?", "أي تعديلات على الماك ده لسه ماتبعتتش هتضيع. تخرج برضه؟")
-              : t("Sign out and clear your data from this Mac? It stays in your account.", "تخرج وتمسح بياناتك من الماك ده؟ هتفضل موجودة في حسابك.")}
+              ? t("Unsent edits on this device will be lost. Sign out anyway?", "أي تعديلات على الجهاز ده لسه ماتبعتتش هتضيع. تخرج برضه؟")
+              : t("Sign out and clear your data from this device? It stays in your account.", "تخرج وتمسح بياناتك من الجهاز ده؟ هتفضل موجودة في حسابك.")}
           </p>
         )}
         {deleting && (sharedDraft || pending) ? <p className="warn" role="alert">{t("Wait until your changes have synced, then delete the account.", "استنى لحد ما تعديلاتك تتزامن، وبعدها امسح الحساب.")}</p> : null}

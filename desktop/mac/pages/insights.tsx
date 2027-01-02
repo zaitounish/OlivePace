@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Ellipsis, ListFilter, Table2, X } from "lucide-react";
 import { minute, totalTime, type Interval } from "@/features/focus/clock";
-import { categoryLabel } from "@/features/planning/category-symbols";
+import { categoryLabel } from "../shared/features/planning/category-symbols";
 import { metricAllowed, type Metric } from "@/features/reports/breakdown";
 import { ranges, type ReportRange, type Window } from "@/features/reports/metrics";
-import { countingNote, metricLabel, tableNote, zeroText } from "@/features/reports/report-words";
-import { checkIns, rangeNames, useBreakdown, useReport, useReview } from "@/features/reports/use-report";
+import { countingNote, metricLabel, tableNote, zeroText } from "../shared/features/reports/report-words";
+import { checkIns, rangeNames, useBreakdown, useReport, useReview } from "../shared/features/reports/use-report";
 import { localDay, nameOf, shiftDay, type Entry, type InsightChart, type InsightGroup } from "@/features/workspace/model";
 import { line, sessionTitle, useNativeMenu, useSessionMenu } from "../menus";
 import { amount, Breakdown, BreakdownTable, DayColumns, HourColumns, MonthMap, RowFacts, YearMap } from "../parts/charts";

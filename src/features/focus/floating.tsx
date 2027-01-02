@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { desktopHost } from "@/lib/desktop";
 import { useNativeTimer } from "./native-timer";
@@ -34,15 +34,28 @@ function copyStyles(doc: Document) {
   }
 }
 
-function drag(event: PointerEvent<HTMLButtonElement>) {
-  if (event.button !== 0) return;
-  const handle = event.currentTarget;
-  const panel = handle.closest<HTMLElement>(".float-panel")!;
+function drag(event: PointerEvent<HTMLDivElement>) {
+  if (event.button !== 0 || (event.target instanceof Element && event.target.closest("button,dialog"))) return;
+  const panel = event.currentTarget;
+  // Leave the bottom-end resize handle alone so browsers resize smoothly.
+  const rect = panel.getBoundingClientRect();
+  const nearBottom = rect.bottom - event.clientY <= 18;
+  const nearCorner = document.dir === "rtl" ? event.clientX - rect.left <= 18 : rect.right - event.clientX <= 18;
+  if (nearBottom && nearCorner) return;
   const x = event.clientX - panel.offsetLeft;
   const y = event.clientY - panel.offsetTop;
-  handle.setPointerCapture(event.pointerId);
-  handle.onpointermove = (e) => positionPanel(panel, e.clientX - x, e.clientY - y);
-  handle.onlostpointercapture = () => { handle.onpointermove = null; };
+  panel.setPointerCapture(event.pointerId);
+  panel.onpointermove = (e) => positionPanel(panel, e.clientX - x, e.clientY - y);
+  panel.onlostpointercapture = () => { panel.onpointermove = null; };
+}
+
+function nudge(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.target instanceof Element && event.target.closest("dialog")) return;
+  const dx = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+  const dy = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+  if (!(dx || dy)) return;
+  event.preventDefault();
+  positionPanel(event.currentTarget, event.currentTarget.offsetLeft + dx * 16, event.currentTarget.offsetTop + dy * 16);
 }
 
 export function useFloating(screen: Omit<Screen, "floatTimer" | "detached">, refresh: (now: number) => void) {
@@ -89,6 +102,8 @@ export function useFloating(screen: Omit<Screen, "floatTimer" | "detached">, ref
   useLayoutEffect(() => {
     const node = panel.current;
     if (!node) return;
+    const opener = document.activeElement;
+    node.querySelector<HTMLButtonElement>(".time-menu")?.focus({ preventScroll: true });
     const fit = () => positionPanel(node, node.offsetLeft, node.offsetTop);
     positionPanel(node, document.dir === "rtl" ? 16 : innerWidth - node.offsetWidth - 16,
       innerHeight - node.offsetHeight - (innerWidth <= 800 ? 88 : 24));
@@ -96,6 +111,7 @@ export function useFloating(screen: Omit<Screen, "floatTimer" | "detached">, ref
     observer.observe(node);
     window.addEventListener("resize", fit);
     return () => {
+      if (opener instanceof HTMLElement && node.contains(document.activeElement)) opener.focus({ preventScroll: true });
       observer.disconnect();
       window.removeEventListener("resize", fit);
     };
@@ -105,7 +121,7 @@ export function useFloating(screen: Omit<Screen, "floatTimer" | "detached">, ref
     if (pending.current) return;
     if (host) {
       if (pip) pip.focus();
-      else panel.current?.querySelector("select")?.focus();
+      else panel.current?.querySelector<HTMLButtonElement>(".time-menu")?.focus({ preventScroll: true });
       return;
     }
     // Migrate a previous local choice only when the owner uses this timer.
@@ -144,11 +160,11 @@ export function useFloating(screen: Omit<Screen, "floatTimer" | "detached">, ref
     if (patch) update(patch);
   };
   const face = host && <FloatingFace view={view} display={display} change={change} action={action}
-    close={() => setHost(null)} drag={pip ? undefined : drag} />;
+    close={() => setHost(null)} />;
   return {
     open,
     detached: !!pip,
     content: pip && !pip.closed ? createPortal(face, pip.document.body) : host === "panel"
-      ? <div ref={panel} className="float-panel" style={windowSizes[display]}>{face}</div> : null,
+      ? <div ref={panel} className="float-panel" style={windowSizes[display]} tabIndex={-1} onPointerDown={drag} onKeyDown={nudge}>{face}</div> : null,
   };
 }

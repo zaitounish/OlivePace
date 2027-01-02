@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { defaultPalette, type Preferences } from "@/lib/preferences";
 import { applyAppearance } from "@/lib/appearance";
-import { useFloating } from "../focus/floating";
-import { migrateCategories } from "../planning/categories";
-import { recurring } from "../planning/planning";
-import { currentTime } from "../sync/clock-source";
-import { localDay, pages, type Data, type Page, type Screen } from "./model";
+import { useFloating } from "@/features/focus/floating";
+import { migrateCategories } from "@/features/planning/categories";
+import { recurring } from "@/features/planning/planning";
+import { currentTime } from "@/features/sync/clock-source";
+import { localDay, pages, type Data, type Page, type Screen } from "@/features/workspace/model";
 
 function locationPage(home: Page) {
   return pages.find((key) => key === location.hash.slice(1)) ?? home;
@@ -80,8 +80,8 @@ export function useWorkspace({
     location.hash = next;
   };
   const context = { device, data, update, now, t, go, locale, theme, palette };
-  const floating = useFloating(context);
-  const screen: Screen = { ...context, floatTimer: floating.open, detached: false };
+  const floating = useFloating(context, setNow);
+  const screen: Screen = { ...context, floatTimer: floating.open, detached: floating.detached };
   const titles = {
     today: t("Today", "النهارده"),
     focus: t("Focus", "التركيز"),
@@ -92,5 +92,5 @@ export function useWorkspace({
     garden: t("Garden", "الجنينة"),
     settings: t("Settings", "الإعدادات"),
   };
-  return { page, screen, theme, titles };
+  return { page, screen, theme, titles, floating: floating.content };
 }

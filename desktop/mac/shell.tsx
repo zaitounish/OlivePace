@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import Image from "next/image";
 import {
   CalendarDays,
   ChartNoAxesColumn,
@@ -12,14 +13,17 @@ import {
   Target,
   Timer as TimerIcon,
 } from "lucide-react";
-import type { SyncInfo, WorkspaceProps } from "@/features/sync/account";
-import { useWorkspace } from "@/features/workspace/use-workspace";
-import { FocusEffects } from "@/features/focus/effects";
-import { useTimer } from "@/features/focus/use-timer";
+import type { SyncInfo, WorkspaceProps } from "./shared/features/sync/account";
+import { UpdateNotice } from "@/features/sync/update-ui";
+import { useWorkspace } from "./shared/features/workspace/use-workspace";
+import { FocusEffects } from "./shared/features/focus/effects";
+import { useTimer } from "./shared/features/focus/use-timer";
 import { forToday } from "@/features/planning/planning";
 import { currentTime } from "@/features/sync/clock-source";
 import { localDay, nameOf, pages, type Data, type Page, type Screen, type Task } from "@/features/workspace/model";
+import { desktopHost } from "@/lib/desktop";
 import { macHost } from "./host";
+import { mapShortcut } from "./keys";
 import { Focus } from "./pages/focus";
 import { Garden } from "./pages/garden";
 import { Goals } from "./pages/goals";
@@ -47,6 +51,8 @@ import { canUndo, remember, undo, type Memory } from "./undo";
 
 export type MacScreen = Screen & {
   sync: SyncInfo;
+  phone: boolean;
+  preview?: boolean;
   add: (kind?: Kind, preset?: Partial<Task>, start?: { text?: string; pasted?: string; idea?: string; date?: string }) => void;
   toast: (text: string, undo?: () => void) => void;
   // Saves a change and offers to take it back.
@@ -70,12 +76,12 @@ const pageKind: Partial<Record<Page, Kind>> = { habits: "habit", goals: "goal", 
 function Rail({ page, screen, titles, inert }: { page: Page; screen: MacScreen; titles: Record<Page, string>; inert: boolean }) {
   const timer = useTimer(screen);
   const task = screen.data.tasks.find((item) => item.id === screen.data.clock?.taskId);
-  const hiddenTimer = screen.data.layouts?.desktop?.some((item) => item.id === "timer" && item.hidden);
+  const hiddenTimer = screen.data.layouts?.[screen.phone ? "phone" : "desktop"]?.some((item) => item.id === "timer" && item.hidden);
   const capsule = !!screen.data.clock && (page !== "today" && page !== "focus" || (page === "today" && hiddenTimer));
   const nav = (key: Page) => {
     const Icon = icons[key as keyof typeof icons];
     return (
-      <button key={key} type="button" className="nav" aria-current={page === key ? "page" : undefined} onClick={() => screen.go(key)}>
+      <button key={key} type="button" className="nav" aria-label={titles[key]} title={titles[key]} aria-current={page === key ? "page" : undefined} onClick={() => screen.go(key)}>
         <Icon className="i" />
         {titles[key]}
       </button>
@@ -83,6 +89,12 @@ function Rail({ page, screen, titles, inert }: { page: Page; screen: MacScreen; 
   };
   return (
     <nav className="rail" aria-label={screen.t("Main navigation", "القائمة الرئيسية")} inert={inert} data-tauri-drag-region>
+      {!macHost() ? (
+        <div className="rail-brand" dir="ltr" lang="en">
+          <Image src="/olivepace.svg" width={20} height={20} alt="" unoptimized />
+          <span>OlivePace</span>
+        </div>
+      ) : null}
       {nav("today")}
       {nav("focus")}
       {nav("plan")}
@@ -106,8 +118,10 @@ function Rail({ page, screen, titles, inert }: { page: Page; screen: MacScreen; 
           )}
         </div>
       ) : null}
+      {!screen.preview && !macHost() && <UpdateNotice t={screen.t} />}
       <div className="foot cap">
-        <SyncFoot sync={screen.sync} t={screen.t} tell={screen.toast} />
+        {screen.preview && screen.sync.status === "offline" ? <span className="state" title={screen.sync.message}>{screen.t("Local preview", "معاينة محلية")}</span>
+          : <SyncFoot sync={screen.sync} t={screen.t} tell={screen.toast} />}
         <span className="sp" />
         <IconButton label={titles.settings} current={page === "settings"} onClick={() => screen.go("settings")}>
           <Settings className="i" />
@@ -117,8 +131,15 @@ function Rail({ page, screen, titles, inert }: { page: Page; screen: MacScreen; 
   );
 }
 
+const phoneQuery = typeof window === "undefined" ? null : window.matchMedia("(max-width: 760px)");
+function watchWidth(change: () => void) {
+  phoneQuery?.addEventListener("change", change);
+  return () => phoneQuery?.removeEventListener("change", change);
+}
+
 export function MacWorkspace(props: WorkspaceProps) {
-  const { page: asked, screen, theme, titles } = useWorkspace(props);
+  const phone = useSyncExternalStore(watchWidth, () => !!phoneQuery?.matches, () => false);
+  const { page: asked, screen, theme, titles, floating } = useWorkspace(props);
   // Without rewards there is no garden to go to.
   const page: Page = asked === "garden" && screen.data.rewards === "off" ? "settings" : asked;
   const timer = useTimer(screen);
@@ -140,7 +161,7 @@ export function MacWorkspace(props: WorkspaceProps) {
   if (synced.status !== status) setSynced({ status, at: status === "synced" ? currentTime() : synced.at });
   const mac: MacScreen = {
     ...screen,
-    sync: props.sync,
+    sync: props.sync, phone, preview: props.preview,
     add: (kind = pageKind[page] ?? "task", preset, start) => {
       // On Focus a new task joins what is up next.
       const queued = page === "focus" && !preset && !start ? { queued: true } : undefined;
@@ -168,7 +189,7 @@ export function MacWorkspace(props: WorkspaceProps) {
   const takeBack = toast?.undo ?? (toast?.memory && canUndo(toast.memory, data)
     ? () => screen.update(undo(toast.memory!, data, currentTime())) : undefined);
   const reveal = (task: Task) => {
-    const visible = forToday(task, localDay(screen.now)) && !data.layouts?.desktop?.some((item) => item.id === "tasks" && item.hidden);
+    const visible = forToday(task, localDay(screen.now)) && !data.layouts?.[phone ? "phone" : "desktop"]?.some((item) => item.id === "tasks" && item.hidden);
     if (!visible) return () => { setAdding(null); mac.open({ kind: "task", item: task }); };
     return () => {
       setAdding(null);
@@ -181,6 +202,7 @@ export function MacWorkspace(props: WorkspaceProps) {
     };
   };
   useEffect(() => {
+    if (!macHost() && !desktopHost()) return;
     const block = (event: Event) => event.preventDefault();
     const menu = (event: MouseEvent) => {
       if (!(event.target instanceof Element) || !event.target.closest("input,textarea,[contenteditable=true]")) event.preventDefault();
@@ -208,25 +230,53 @@ export function MacWorkspace(props: WorkspaceProps) {
     macHost()?.menu({ locale: screen.locale, page, clock, sheet });
   }, [page, screen.locale, clock, sheet]);
   // The native sidebar and window buttons follow the window, not the page.
-  useEffect(() => { macHost()?.theme(theme); }, [theme]);
+  useEffect(() => {
+    macHost()?.theme(theme);
+    const host = desktopHost();
+    if (!host || macHost()) return;
+    const root = document.documentElement;
+    root.dataset.desktopHost = "electron";
+    if (host.platform) root.dataset.desktopPlatform = host.platform;
+    if (host.backdrop === "mica") root.dataset.backdrop = "mica";
+    else delete root.dataset.backdrop;
+    const frame = requestAnimationFrame(() => {
+      const styles = getComputedStyle(document.body);
+      host.theme?.({ theme, surface: styles.backgroundColor, ink: styles.color });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [theme, screen.palette]);
   const choose = useEffectEvent((id: string) => {
+    if (id === "float") return screen.floatTimer();
+    if (sheet) return;
     const target = pages.find((key) => key === id);
     if (target) screen.go(target);
-    else if (id === "float") screen.floatTimer();
-    else if (sheet) return;
     else if (id === "search") { screen.go("plan"); setFinding(true); }
     else if (id === "new") mac.add();
     else if (id === "idea") mac.add("idea");
     else if (id === "toggle") timer.start();
     else if (id === "finish") timer.finish();
   });
+  const handleKey = useEffectEvent((event: KeyboardEvent) => {
+    const id = mapShortcut(event, !!desktopHost(), sheet || !!document.querySelector("dialog[open]"));
+    if (!id) return;
+    event.preventDefault();
+    choose(id);
+  });
   useEffect(() => macHost()?.onMenu((id) => choose(id)), []);
+  useEffect(() => desktopHost()?.onMenu?.((id) => choose(id)), []);
+  useEffect(() => {
+    if (macHost()) return;
+    const handle = (event: KeyboardEvent) => handleKey(event);
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  }, []);
   const [scrolled, setScrolled] = useState<Page | null>(null);
   return (
     <div className="win">
       <FocusEffects screen={screen} />
+      {floating}
       <Rail page={page} screen={mac} titles={titles} inert={!!adding} />
-      <main className="main" inert={!!adding} data-scrolled={scrolled === page || undefined}
+      <main className="main" data-page={page} inert={!!adding} data-scrolled={scrolled === page || undefined}
         onScrollCapture={(event) => { if (event.target instanceof Element && event.target.matches(".body,.garden,.plan>.todo")) setScrolled(event.target.scrollTop > 0 ? page : null); }}>
         {page === "focus" ? <Focus screen={mac} title={titles.focus} />
           : page === "plan" ? <Plan screen={mac} title={titles.plan} finding={finding} found={() => setFinding(false)} />

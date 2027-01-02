@@ -11,7 +11,14 @@ ipcRenderer.on("prepare-quit", () => {
   );
 });
 
+const hostInfo = ipcRenderer.sendSync("host-info") as {
+  platform: "win32" | "linux" | "darwin";
+  backdrop: "mica" | "none";
+};
+
 const host: DesktopHost = {
+  platform: hostInfo?.platform,
+  backdrop: hostInfo?.backdrop ?? "none",
   updates: {
     read: () => ipcRenderer.invoke("update-state"),
     check: () => ipcRenderer.invoke("check-update"),
@@ -27,6 +34,17 @@ const host: DesktopHost = {
   openTimer: (display, resizeOnly = false) => ipcRenderer.invoke("open-timer", display, resizeOnly),
   closeTimer: () => ipcRenderer.send("close-timer"),
   status: (text) => ipcRenderer.send("timer-status", text),
+  timerState: (state) => ipcRenderer.send("timer-state", state),
+  theme: (state) => ipcRenderer.send("theme", state),
+  popup: (items) => ipcRenderer.invoke("popup", items),
+  onMenu: (handle) => {
+    const receive = (_event: Electron.IpcRendererEvent, id: string) => handle(id);
+    ipcRenderer.on("menu", receive);
+    return () => { ipcRenderer.removeListener("menu", receive); };
+  },
+  record: (on) => ipcRenderer.invoke("record", on),
+  panelStyle: (style) => ipcRenderer.invoke("panel-style", style),
+  openPanel: (add = false) => ipcRenderer.invoke("open-panel", add),
   onShortcut: (handle) => {
     const receive = (_event: Electron.IpcRendererEvent, name: Shortcut) => handle(name);
     ipcRenderer.on("shortcut", receive);

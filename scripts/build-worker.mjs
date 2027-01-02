@@ -10,8 +10,7 @@ const urls = [
   "/icon-192.png",
   "/icon-512.png",
   "/icon-maskable.png",
-  "/grove-morning.webp",
-  "/grove-evening.webp",
+  ...(await readdir("public")).filter(name => /\.(?:webp|woff2)$/.test(name)).map(name => "/" + name),
 ];
 const files = await readdir(".next/static", { recursive: true });
 const assets = files

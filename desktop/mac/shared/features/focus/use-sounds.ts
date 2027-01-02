@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
-import type { Screen } from "../workspace/model";
-import { allowNotifications } from "./alerts";
-import { audible, observeSound, playSound, quiet, setVolume, soundReady, unlockSound, type SoundPreferences } from "./sounds";
+import type { Screen } from "@/features/workspace/model";
+import { allowNotifications } from "@/features/focus/alerts";
+import { audible, observeSound, playSound, quiet, setVolume, soundReady, unlockSound, type SoundPreferences } from "@/features/focus/sounds";
 
 export type Phase = "focus" | "short" | "long";
 

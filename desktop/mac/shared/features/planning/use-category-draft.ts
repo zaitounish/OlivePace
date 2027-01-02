@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { currentTime } from "../sync/clock-source";
-import { equivalent } from "../workspace/changes";
-import type { Category, Data, Screen } from "../workspace/model";
-import { activeCategories, archiveCategory, createCategory, removeCategory, saveCategory } from "./categories";
+import { currentTime } from "@/features/sync/clock-source";
+import { equivalent } from "@/features/workspace/changes";
+import type { Category, Data, Screen } from "@/features/workspace/model";
+import { activeCategories, archiveCategory, createCategory, removeCategory, saveCategory } from "@/features/planning/categories";
 
 export type CategoryMode = "edit" | "archive" | "remove";
 

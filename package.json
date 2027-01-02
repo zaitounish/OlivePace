@@ -19,6 +19,7 @@
     "test:workspace": "python tests/e2e/workspace.py",
     "test:categories": "python tests/e2e/categories.py",
     "test:editors": "python tests/e2e/editors.py",
+    "test:shared-ui": "python tests/e2e/shared_ui.py && python tests/e2e/shared_actions.py",
     "test:layout": "python tests/e2e/layout.py",
     "test:pwa": "python tests/e2e/pwa.py"
   },
@@ -39,6 +40,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
     "@eslint/js": "10.0.1",
+    "@fontsource-variable/inter": "^6.0.2",
     "@next/eslint-plugin-next": "16.5.3",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.5",

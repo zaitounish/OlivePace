@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { Account } from "@/features/sync/account";
+import { Account } from "./shared/features/sync/account";
 import { localPreferences } from "@/lib/appearance";
 import { desktopHost } from "@/lib/desktop";
 import { browserClient, publicConfig } from "../client";

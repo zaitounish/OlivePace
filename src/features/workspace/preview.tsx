@@ -5,7 +5,7 @@ import type { Preferences } from "@/lib/preferences";
 import { dataSchema } from "../data/schema";
 import { migrateCategories } from "../planning/categories";
 import { sampleData } from "./sample";
-import { Workspace } from "./workspace";
+import { MacWorkspace as Workspace } from "../../../desktop/mac/shell";
 import type { Data } from "./model";
 
 const key = "olivepace:preview:v1";
@@ -58,7 +58,11 @@ export function Preview({ preferences }: { preferences: Preferences }) {
       device={device}
       preferences={preferences}
       preview
-      status={warning}
+      sync={{ status: error ? "storage" : "offline", pending: false, message: error
+        ? (preferences.locale === "en" ? "Preview storage unavailable" : "التخزين مش متاح")
+        : (preferences.locale === "en" ? "Local preview · Sample data" : "معاينة محلية · بيانات تجريبية"), retry: () => location.reload() }}
+      exit={() => location.assign("/sign-in")}
+      canDelete={false}
       onChange={(patch, replace) => {
         const next = replace ? (patch as Data) : { ...data, ...patch };
         setData(next);

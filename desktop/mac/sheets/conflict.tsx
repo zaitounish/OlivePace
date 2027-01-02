@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { encodeBackup } from "@/features/data/backup";
-import type { AccountViews } from "@/features/sync/account";
+import type { AccountViews } from "../shared/features/sync/account";
 import type { Data } from "@/features/workspace/model";
 import { changedSince, counts } from "../changed-since";
 import { exportFile } from "../export";
@@ -45,7 +45,7 @@ export function Conflict({ t, base, local, remote, resolve }: ComponentProps<Acc
       <div className="versions">
         <p className="sub">{t("Both versions are kept until you choose. You can download either one first.", "النسختين موجودين لحد ما تختار. نزّل اللي محتاجه قبل الاستبدال.")}</p>
         <div>
-          {side("local", t("This Mac", "الماك ده"), local, remote)}
+          {side("local", t("This device", "الجهاز ده"), local, remote)}
           {side("server", t("Your other device", "جهازك التاني"), remote, local)}
         </div>
         <p role="status" className={told ? "cap" : "spoken"}>{told}</p>

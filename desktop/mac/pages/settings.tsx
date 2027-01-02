@@ -1,17 +1,19 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Check, CircleUserRound, Download, GripVertical, Keyboard, Palette as PaletteIcon, Play, Settings as Gear, Timer, Volume2 } from "lucide-react";
-import { useRestore } from "@/features/workspace/use-restore";
-import { saveProfile } from "@/features/focus/use-profile-draft";
-import { useSounds } from "@/features/focus/use-sounds";
+import { useRestore } from "../shared/features/workspace/use-restore";
+import { saveProfile } from "../shared/features/focus/use-profile-draft";
+import { useSounds } from "../shared/features/focus/use-sounds";
 import { copy } from "@/features/sign-in/copy";
 import { nameOf, type Data, type Profile, type Widget } from "@/features/workspace/model";
-import { paletteNames } from "@/features/workspace/palette-names";
-import { recordKeys, useDesktopOptions } from "@/features/workspace/use-desktop-options";
-import { useLayout } from "@/features/workspace/use-layout";
-import type { Shortcut } from "@/lib/desktop";
+import { paletteNames } from "../shared/features/workspace/palette-names";
+import { recordKeys, useDesktopOptions } from "../shared/features/workspace/use-desktop-options";
+import { useLayout } from "../shared/features/workspace/use-layout";
+import { UpdateSettings } from "@/features/sync/update-ui";
+import { desktopHost, type Shortcut } from "@/lib/desktop";
 import { palettes, type Locale } from "@/lib/preferences";
 import { backupFile, exportFile, historyFile } from "../export";
 import { macHost, type MacSettings, type PanelStyle } from "../host";
+import { desktopShortcutText, inAppShortcuts } from "../keys";
 import { shortcutText } from "../panel";
 import { EditField, useEditField } from "../parts/edit-field";
 import { Segmented } from "../parts/segmented";
@@ -25,7 +27,7 @@ import { recording } from "../shortcut";
 import { SceneChoice } from "../scenes/choice";
 import { keepProfileLook, profileLook, syncedFor, type Look } from "../scenes/scenes";
 import { useScenes } from "../scenes/use-scene";
-import { AmbientChoice, LengthChoice, Pill, ProfileChoice, RoundsChoice, SoundChoice } from "../smart/choices";
+import { ActivityChoice, AmbientChoice, LengthChoice, Pill, ProfileChoice, RoundsChoice, SoundChoice } from "../smart/choices";
 import { Choice } from "../smart/choice";
 import { parseMinutes, west } from "../smart/parse";
 import { clockText, numerals } from "../text";
@@ -110,7 +112,7 @@ function General({ screen }: { screen: MacScreen }) {
     { value: "dial", label: t("Dial", "دايرة"), detail: t("One big timer", "مؤقت كبير") },
     { value: "mini", label: t("Mini", "صغير"), detail: t("A single line", "سطر واحد") },
   ];
-  const style = mac.current?.panel ?? "day";
+  const style = macHost() ? (mac.current?.panel ?? "day") : (desktop.current.panelStyle ?? "day");
   const language = t("Language", "اللغة");
   const home = t("Open OlivePace to", "افتح أوليف بيس على");
   const target = t("Daily focus target", "هدف التركيز اليومي");
@@ -135,7 +137,8 @@ function General({ screen }: { screen: MacScreen }) {
           <EditField field={daily} label={target} digits most={12} shown={numerals(t(`${data.daily} min`, `${data.daily} دقيقة`), locale)} />
         </Line>
       </Box>
-      <Box title={t("Menu bar", "شريط القوائم")}>
+      {desktopHost() && <Box title={macHost() ? t("Menu bar", "شريط القوائم") : t("Desktop", "سطح المكتب")}>
+        {macHost() ? <>
         {own("item", t("Show the timer in the menu bar", "اعرض المؤقت في شريط القوائم"))}
         {own("menuTime", t("Show the time while a session runs", "اعرض الوقت طول ما الجلسة شغّالة"))}
         <Line label={styleLabel} alert={mac.failed === "panel" ? refused : undefined}>
@@ -144,13 +147,28 @@ function General({ screen }: { screen: MacScreen }) {
               groups={[{ options: styles }]} button={<Pill menu>{styles.find(option => option.value === style)?.label}</Pill>} />
           </fieldset>
         </Line>
+        </> : <>
+        <Line label={t("Keep running in the tray", "خلي التطبيق شغّال في الخلفية")} alert={desktop.status === "error" ? refused : undefined}>
+          <Switch label={t("System tray", "شريط النظام")} on={desktop.current.tray} disabled={desktop.status === "busy"}
+            onChange={tray => { void desktop.change({ tray }); }} />
+        </Line>
+        {desktopHost()?.panelStyle && (
+          <Line label={styleLabel}>
+            <fieldset disabled={!desktop.current.tray || desktop.status === "busy"} style={{ border: 0, margin: 0, padding: 0 }}>
+              <Choice locale={locale} align="end" label={styleLabel} value={style}
+                onChange={(panelStyle) => { void desktop.change({ panelStyle }).then((ok) => { if (ok) void desktopHost()?.panelStyle?.(panelStyle); }); }}
+                groups={[{ options: styles }]} button={<Pill menu>{styles.find(option => option.value === style)?.label}</Pill>} />
+            </fieldset>
+          </Line>
+        )}
+        </>}
         <Line label={launch} alert={startup ? refused : undefined}>
           <Switch label={launch} on={desktop.current.startup} disabled={desktop.status === "busy"}
             onChange={(on) => { setStartup(false); void desktop.change({ startup: on }).then((done) => setStartup(!done)); }} />
         </Line>
-        {own("saveMemory", t("Save memory when closed", "وفّر الذاكرة لما التطبيق يتقفل"),
+        {macHost() && own("saveMemory", t("Save memory when closed", "وفّر الذاكرة لما التطبيق يتقفل"),
           t("Sessions started on another device won’t alert here until you open OlivePace", "الجلسات اللي تبدأ من جهاز تاني مش هتنبّهك هنا غير لما تفتح أوليف بيس"))}
-      </Box>
+      </Box>}
       <Box title={t("Garden", "الجنينة")}>
         <Line label={rewards} note={t("Everything else works with rewards off", "كل حاجة تانية بتشتغل من غير المكافآت")}>
           <Choice locale={locale} align="end" label={rewards} value={data.rewards} onChange={(next) => update({ rewards: next })}
@@ -158,6 +176,7 @@ function General({ screen }: { screen: MacScreen }) {
             button={<Pill menu>{levels[data.rewards]}</Pill>} />
         </Line>
       </Box>
+      {!macHost() && !screen.preview && <UpdateSettings t={t} />}
       <Box title={t("About", "عن التطبيق")}>
         <Line label={t("Version", "الإصدار")}><bdi className="sub num">{process.env.NEXT_PUBLIC_OLIVEPACE_VERSION}</bdi></Line>
       </Box>
@@ -175,13 +194,11 @@ function FocusTab({ screen }: { screen: MacScreen }) {
     keepProfileLook(data, profile.id, next, synced);
     save({ background: synced });
   };
-  const names = useId();
   const save = useProfile(screen);
   const required = t("A profile needs a name.", "البروفايل محتاج اسم.");
   const title = useEditField({ t, value: nameOf(profile, locale), read: (text) => text || undefined, wrong: required, save: (value) => save({ title: value, ar: undefined }) });
-  const activity = useEditField<string>({ t, value: profile.activity, read: (text) => text, wrong: "", save: (value) => save({ activity: value }) });
   const profiles = [data.defaults ?? profile, ...data.profiles];
-  const used = [...new Set([...profiles, ...data.history].map((item) => item.activity))].filter(Boolean);
+  const used = [...new Set([...profiles, ...data.history].map((item) => item.activity))].filter((name): name is string => !!name);
   const mode = t("Mode", "الطريقة");
   const modes = { pomodoro: t("Pomodoro", "بومودورو"), stopwatch: t("Stopwatch", "ساعة إيقاف"), flowtime: t("Flowtime", "تدفّق") };
   const tint = t("Timer digit tint", "درجة لون أرقام المؤقت");
@@ -208,9 +225,8 @@ function FocusTab({ screen }: { screen: MacScreen }) {
             groups={[{ options: (["pomodoro", "stopwatch", "flowtime"] as const).map((value) => ({ value, label: modes[value] })) }]}
             button={<Pill menu>{modes[profile.mode]}</Pill>} />
         </Line>
-        <Line label={t("Activity", "النشاط")} alert={activity.message}>
-          <EditField field={activity} label={t("Activity category", "تصنيف النشاط")} plain most={60} list={names} shown={profile.activity} empty={t("None", "مفيش")} />
-          <datalist id={names}>{used.map((name) => <option key={name} value={name} />)}</datalist>
+        <Line label={t("Activity", "النشاط")}>
+          <ActivityChoice locale={locale} align="end" label={t("Activity category", "تصنيف النشاط")} activities={used} value={profile.activity} onChange={(next) => save({ activity: next })} />
         </Line>
       </Box>
       <Box title={t("Lengths", "المدد")}>
@@ -289,7 +305,7 @@ function Layout({ screen }: { screen: MacScreen }) {
         <span className="sp" />
         {layout.changed ? <button type="button" className="text-action" onClick={layout.restore}>{t("Restore default layout", "رجّع الترتيب الأساسي")}</button> : null}
         <Segmented label={t("Today layout", "ترتيب النهارده")} value={size} onChange={layout.choose}
-          options={[{ value: "desktop", label: t("Mac", "ماك") }, { value: "phone", label: t("Phone", "الموبايل") }]} />
+          options={[{ value: "desktop", label: macHost() ? t("Mac", "ماك") : t("Desktop", "سطح المكتب") }, { value: "phone", label: t("Phone", "الموبايل") }]} />
       </>
     )}>
       <div ref={grips}
@@ -357,7 +373,7 @@ function Sounds({ screen }: { screen: MacScreen }) {
   const ends = [["focus", t("Focus ends", "لما التركيز يخلص")], ["short", t("Short break ends", "لما الراحة القصيرة تخلص")], ["long", t("Long break ends", "لما الراحة الطويلة تخلص")]] as const;
   const volume = t("Volume", "مستوى الصوت");
   const ticking = t("Ticking", "دقّات الثواني");
-  const here = t("Play alerts on this Mac", "شغّل التنبيهات على الماك ده");
+  const here = macHost() ? t("Play alerts on this Mac", "شغّل التنبيهات على الماك ده") : t("Play alerts on this device", "شغّل التنبيهات على الجهاز ده");
   const show = t("Show notifications", "اعرض الإشعارات");
   const mute = t("Mute all sounds", "اكتم كل الأصوات");
   return (
@@ -438,36 +454,41 @@ function Shortcuts({ screen }: { screen: MacScreen }) {
     add: t("Add from anywhere", "ضيف من أي مكان"),
   };
   const outside = (name: Shortcut | "add") => {
-    const value = name === "add" ? mac.current?.add ?? "" : desktop.current[name];
-    const failed = name === "add" ? mac.failed === "add" : taken === name;
+    const value = name === "add" && macHost() ? mac.current?.add ?? "" : desktop.current[name];
+    const shown = value ? (macHost() ? shortcutText(value) : desktopShortcutText(value)) : "";
+    const failed = name === "add" && macHost() ? mac.failed === "add" : taken === name;
     const save = async (keys: string) => {
       setTaken(null);
       await recording(false);
-      if (name === "add") return mac.change({ add: keys });
+      if (name === "add" && macHost()) return mac.change({ add: keys });
       if (!await desktop.change({ [name]: keys })) setTaken(name);
     };
     return (
       <Line key={name} label={names[name]}
-        note={asked === name ? t("Two or more of ⌃ ⌥ ⇧ ⌘ with a letter or number. Delete clears it.", "اتنين أو أكتر من ⌃ ⌥ ⇧ ⌘ مع حرف أو رقم. زرار المسح بيشيله.") : undefined}
+        note={asked === name ? !macHost() ? t("Use two or three of Ctrl, Alt and Shift with a letter or digit. Delete clears it.", "اختار اتنين أو تلاتة من Ctrl وAlt وShift مع حرف أو رقم. زرار المسح بيشيله.") : t("Two or more of ⌃ ⌥ ⇧ ⌘ with a letter or number. Delete clears it.", "اتنين أو أكتر من ⌃ ⌥ ⇧ ⌘ مع حرف أو رقم. زرار المسح بيشيله.") : undefined}
         alert={failed && asked !== name ? t("That shortcut is taken, so nothing changed.", "الاختصار ده مستخدم، فسيبنا القديم زي ما هو.") : undefined}>
         {asked === name ? <Recorder screen={screen} label={names[name]} value={value} save={(keys) => void save(keys)} stop={() => { setBack(name); setAsked(null); }} /> : (
-          <button ref={back === name ? last : undefined} type="button" className="keys" aria-label={`${names[name]}, ${value ? shortcutText(value) : t("Off", "مقفول")}. ${t("Click to record", "اضغط للتسجيل")}`}
+          <button ref={back === name ? last : undefined} type="button" className="keys" aria-label={`${names[name]}, ${shown || t("Off", "مقفول")}. ${t("Click to record", "اضغط للتسجيل")}`}
             onClick={() => { setTaken(null); setAsked(name); }}>
-            {value ? <kbd dir="ltr">{shortcutText(value)}</kbd> : <span className="sub">{t("Click to record", "اضغط للتسجيل")}</span>}
+            {value ? <kbd dir="ltr">{shown}</kbd> : <span className="sub">{t("Click to record", "اضغط للتسجيل")}</span>}
           </button>
         )}
       </Line>
     );
   };
-  const inside = [
-    [t("New task", "مهمة جديدة"), "⌘N"], [t("New idea", "فكرة جديدة"), "⇧⌘N"], [t("Search tasks", "دوّر في المهام"), "⌘F"], [t("Go to a page", "روح لصفحة"), "⌘1 – ⌘7"],
-    [names.toggle, "⌘↩"], [t("Finish session", "خلّص الجلسة"), "⇧⌘↩"], [t("Settings", "الإعدادات"), "⌘,"],
-  ];
+  const inside = inAppShortcuts(macHost() ? "mac" : desktopHost() ? "desktop" : "web");
   return (
     <>
-      <Box title={t("From any app", "من أي تطبيق")}>{(["toggle", "focus", "floating", "add"] as const).map(outside)}</Box>
+      {desktopHost() && <Box title={t("From any app", "من أي تطبيق")}>{(["toggle", "focus", "floating", "add"] as const).map(outside)}</Box>}
       <Box title={t("In OlivePace", "جوه أوليف بيس")}>
-        {inside.map(([label, keys]) => <Line key={keys} label={label}><kbd dir="ltr">{keys}</kbd></Line>)}
+        {!macHost() && !desktopHost() && <Line label={t("Timer shortcuts", "اختصارات المؤقت")}>
+          <Switch label={t("Timer shortcuts", "اختصارات المؤقت")} on={!!screen.data.shortcuts} onChange={shortcuts => screen.update({ shortcuts })} />
+        </Line>}
+        {inside.map((item) => <Line key={item.id} label={t(item.label[0], item.label[1])}><kbd dir="ltr">{item.keys}</kbd></Line>)}
+        {!macHost() && !desktopHost() && <>
+          <Line label={names.toggle}><kbd dir="ltr">Alt + P</kbd></Line>
+          <Line label={names.focus}><kbd dir="ltr">Alt + F</kbd></Line>
+        </>}
       </Box>
     </>
   );
@@ -485,11 +506,11 @@ function Account({ screen, replace, exit, canDelete, email, syncedAt }: Props) {
     : t(`Synced at ${clockText(syncedAt, locale)}`, `اتزامن الساعة ${clockText(syncedAt, locale)}`);
   return (
     <>
-      <Box title={t("Account", "الحساب")}>
+      {!screen.preview && <Box title={t("Account", "الحساب")}>
         <Line label={<bdi>{email ?? t("Your account", "حسابك")}</bdi>} note={state}>
           <button type="button" className="btn" onClick={() => exit("signout")}>{t("Sign out", "خروج")}</button>
         </Line>
-      </Box>
+      </Box>}
       <Box title={t("Your data", "بياناتك")}>
         <Line label={t("Session history", "سجل الجلسات")}>
           <button type="button" className="btn" onClick={() => save(historyFile(data, now))}><Download className="i" />{t("Export CSV", "صدّر CSV")}</button>
@@ -508,11 +529,11 @@ function Account({ screen, replace, exit, canDelete, email, syncedAt }: Props) {
           <button type="button" className="btn" disabled={!!data.clock} onClick={() => chooser.current?.click()}>{t("Choose file…", "اختار ملف…")}</button>
         </Line>
       </Box>
-      <Box>
+      {!screen.preview && <Box>
         <Line label={t("Delete account", "امسح الحساب")} note={t("Removes your account and records permanently", "بيمسح حسابك وبياناتك نهائي")}>
           <button type="button" className="btn danger" disabled={!canDelete} onClick={() => exit("delete")}>{t("Delete…", "امسح…")}</button>
         </Line>
-      </Box>
+      </Box>}
       {file ? (
         <Sheet title={t("Review backup", "راجع النسخة")} close={restore.close} footer={(
           <>

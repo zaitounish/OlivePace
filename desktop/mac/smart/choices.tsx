@@ -1,14 +1,14 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
-  BookOpen, Calendar, CalendarClock, Check, CheckCheck, ChevronLeft, ChevronRight, ChevronsUpDown, Flag, Footprints,
-  Hourglass, Leaf, Lightbulb, Play, RotateCcwClock, Target,
+  BookOpen, Calendar, CalendarClock, Check, CheckCheck, ChevronLeft, ChevronRight, ChevronsUpDown, CircleDashed, Flag, Footprints,
+  Hourglass, Leaf, Lightbulb, Play, RotateCcwClock, Tag, Target,
 } from "lucide-react";
 import { activeCategories } from "@/features/planning/categories";
-import { categoryLabel, symbols } from "@/features/planning/category-symbols";
+import { categoryLabel, symbols } from "../shared/features/planning/category-symbols";
 import { forToday } from "@/features/planning/planning";
 import { weekFor } from "@/features/progress/progress";
 import { playSound, soundIds, unlockSound, type Sound, type SoundPreferences } from "@/features/focus/sounds";
-import { soundNames } from "@/features/focus/sound-names";
+import { soundNames } from "../shared/features/focus/sound-names";
 import { localDay, nameOf, shiftDay, type Category, type Data, type HabitSchedule, type Named, type Profile, type Task } from "@/features/workspace/model";
 import type { Locale } from "@/lib/preferences";
 import { targetText } from "../parts/habit-count";
@@ -319,13 +319,15 @@ export function LengthChoice({ data, title, value, onChange, none, most = longes
   );
 }
 
-export function LinksChoice({ data, values, onChange, ...p }: Common & {
+export function LinksChoice({ data, values, inherited, onChange, ...p }: Common & {
   data: Data;
   values: string[];
+  inherited?: { habits: string[]; goals: string[] };
   onChange: (ids: string[]) => void;
 }) {
   const t = words(p.locale);
   const linked = (item: Named) => values.includes(item.id);
+  const via = t("Via category", "من التصنيف");
   const goals = [...data.goals].sort((a, b) => Number(a.done) - Number(b.done));
   const habits = data.habits.filter((habit) => !habit.archived || linked(habit));
   return (
@@ -334,15 +336,46 @@ export function LinksChoice({ data, values, onChange, ...p }: Common & {
       label={t("Links", "الروابط")}
       values={values}
       groups={[
-        { label: t("Goals", "الأهداف"), options: goals.map((goal) => ({ value: goal.id, label: nameOf(goal, p.locale), icon: <Target className="i" />, detail: goal.done ? t("Reached", "اتحقّقت") : undefined })) },
+        { label: t("Goals", "الأهداف"), options: goals.map((goal) => ({
+          value: goal.id, label: nameOf(goal, p.locale), icon: <Target className="i" />,
+          detail: [goal.done ? t("Reached", "اتحقّقت") : "", inherited?.goals.includes(goal.id) ? via : ""].filter(Boolean).join(" · ") || undefined,
+        })) },
         { label: t("Habits", "العادات"), options: habits.map((habit, index) => {
           const Icon = habitIcons[index % habitIcons.length]!;
-          return { value: habit.id, label: nameOf(habit, p.locale), icon: <Icon className="i" /> };
+          return {
+            value: habit.id, label: nameOf(habit, p.locale), icon: <Icon className="i" />,
+            detail: inherited?.habits.includes(habit.id) ? via : undefined,
+          };
         }) },
       ]}
       onChange={onChange}
       search={t("Find a goal or habit", "دوّر على هدف أو عادة")}
       button={p.button ?? <Pill menu>{values.length ? numerals(t(`${values.length} linked`, `${values.length} مرتبطين`), p.locale) : t("None", "مفيش")}</Pill>}
+    />
+  );
+}
+
+export function ActivityChoice({ activities, value, onChange, ...p }: Common & {
+  activities: string[];
+  value: string;
+  onChange: (activity: string) => void;
+}) {
+  const t = words(p.locale);
+  const unique = [...new Set([...activities, ...(value ? [value] : [])].map((name) => name.trim()).filter(Boolean))];
+  return (
+    <Choice
+      {...p}
+      label={p.label ?? t("Activity category", "تصنيف النشاط")}
+      value={value}
+      groups={[
+        { options: [{ value: "", label: t("No activity category", "من غير تصنيف نشاط"), icon: <CircleDashed className="i" /> }] },
+        { options: unique.map((name) => ({ value: name, label: name, icon: <Tag className="i" /> })) },
+      ]}
+      onChange={onChange}
+      search={t("Find or create an activity", "دوّر على نشاط أو اعمل واحد جديد")}
+      create={(name) => onChange(name.slice(0, 60))}
+      createLabel={(name) => t(`Create activity “${name}”`, `اعمل نشاط “${name}”`)}
+      button={p.button ?? <Pill menu><span className="name" dir="auto">{value || t("None", "مفيش")}</span></Pill>}
     />
   );
 }
@@ -510,6 +543,19 @@ export function SpanChoice({ now, from, to, past, free, onChange, ...p }: Common
       empty={t("Not a time yet. Try “2-3:30pm”.", "لسه مش وقت. جرّب “١٤:٠٠ - ١٥:٣٠”.")}
       button={p.button ?? <Pill>{from === undefined || to === undefined ? t("None", "مفيش") : spanText(from, to, p.locale)}</Pill>}
     />
+  );
+}
+
+export function CategoriesChoice({ data, values, onChange, ...p }: Common & { data: Data; values: string[]; onChange: (ids: string[]) => void }) {
+  const t = words(p.locale);
+  return (
+    <ChoiceMany {...p} label={t("Linked categories", "التصنيفات المرتبطة")} values={values}
+      groups={[{ options: (data.categories ?? []).filter(item => item.status === "active" || values.includes(item.id)).map(item => ({
+        value: item.id, label: item.name,
+        icon: <span className="cd" style={{ ["--c" as string]: item.color ?? "var(--quiet)" }} />,
+      })) }]}
+      onChange={onChange} search={t("Find a category", "دوّر على تصنيف")}
+      button={<Pill menu>{values.length ? numerals(t(`${values.length} linked`, `${values.length} مرتبطين`), p.locale) : t("None", "مفيش")}</Pill>} />
   );
 }
 

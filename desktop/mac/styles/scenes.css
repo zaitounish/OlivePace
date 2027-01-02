@@ -26,14 +26,14 @@
 .scene-page[data-scene]:not([data-scene=plain]) .center>.pips i:not(.cur){background:color-mix(in srgb,var(--sceneRing) 76%,transparent)}
 /* In Arabic the title stands on the pine. */
 [dir=rtl] .scene-page[data-scene=cove] .bar h1{text-shadow:0 0 6px #deebea,0 0 6px #deebea,0 0 10px #deebea,0 0 16px #deebea}
-#picker{position:absolute;top:55px;inset-inline-end:12px;width:min(355px,90cqw);max-height:calc(100% - 64px);overflow:auto;z-index:8;border-radius:14px;background:light-dark(#fafbf7,#1b2522);color:light-dark(#22372f,#edf6f2);box-shadow:0 2px 6px #152b2525,0 12px 42px #152b2538;padding:14px}
+#picker{position:absolute;top:55px;inset-inline-end:12px;width:min(355px,90cqw);max-height:calc(100% - 64px);overflow:auto;z-index:8;border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:0 2px 6px #152b2525,0 12px 42px #152b2538;padding:14px}
 #picker h2{font-size:12px;font-weight:650;margin:10px 0 6px}
 #picker .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 5px}
 #picker .tileBtn{min-width:0;line-height:15px;font-size:11px;padding:2px;text-align:start}
-#picker .swatch{display:block;height:48px;border-radius:6px;background:light-dark(#e6ebe6,#2a3632) center 55%/cover;position:relative;margin-bottom:3px}
+#picker .swatch{display:block;height:48px;border-radius:6px;background:var(--tint) center 55%/cover;position:relative;margin-bottom:3px}
 #picker .tileBtn[aria-pressed=true] .swatch{outline:2px solid var(--primary);outline-offset:1px}
 #picker .tileBtn[aria-pressed=true] .swatch:after{content:"✓";position:absolute;bottom:2px;inset-inline-end:2px;border-radius:99px;background:var(--primary);color:var(--on-primary);width:15px;height:15px;text-align:center}
-#picker .day{border-top:1px solid light-dark(#dce2dc,#394944);margin-top:12px;padding-top:9px;display:grid;gap:7px}
+#picker .day{border-top:1px solid var(--line);margin-top:12px;padding-top:9px;display:grid;gap:7px}
 #picker .day label{display:flex;gap:8px;align-items:center}
 #picker.float{position:fixed;inset-inline-end:auto;z-index:20}
 .scene-page>.bar .ib[aria-controls=picker]{margin-inline-end:0}
